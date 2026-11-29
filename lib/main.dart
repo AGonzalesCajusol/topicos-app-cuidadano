@@ -1,11 +1,23 @@
-import 'package:flutter/widgets.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 
-import 'app/app.dart';
-import 'core/config/api_config.dart';
+import 'core/theme/app_theme.dart';
+import 'core/navigation/app_router.dart';
 
 void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  final configurationError = ApiConfig.current.validationError(release: kReleaseMode);
-  runApp(configurationError == null ? const TopicosCiudadanoApp() : ApiConfigurationErrorApp(message: configurationError));
+  runApp(const TopicosCiudadanoApp());
+}
+
+class TopicosCiudadanoApp extends StatelessWidget {
+  const TopicosCiudadanoApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'TOPICOS Ciudadano',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      initialRoute: AppRoutes.welcome,
+      routes: AppRouter.routes,
+    );
+  }
 }
