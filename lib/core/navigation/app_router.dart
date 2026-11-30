@@ -9,6 +9,9 @@ import '../../features/auth/presentation/register_page.dart';
 import '../../features/zone/presentation/zone_page.dart';
 import '../../features/zone/application/zone_controller.dart';
 import '../../features/home/presentation/home_page.dart';
+import '../../features/home/presentation/citizen_home_page.dart';
+import '../../features/programming/application/programming_controller.dart';
+import '../../features/programming/presentation/citizen_programming_page.dart';
 import '../../features/programming/presentation/programming_list_page.dart';
 import '../../features/programming/presentation/programming_detail_page.dart';
 import '../../features/tracking/presentation/tracking_page.dart';
@@ -28,6 +31,7 @@ abstract final class AppRouter {
   static Map<String, WidgetBuilder> buildRoutes({
     ZoneController Function()? createZoneController,
     bool showMapTiles = false,
+    ProgrammingController Function()? createProgrammingController,
   }) => {
     AppRoutes.welcome: (context) => WelcomePage(
       actions: [
@@ -57,18 +61,22 @@ abstract final class AppRouter {
       showTiles: showMapTiles,
     ),
 
-    AppRoutes.main: (context) => const MainNavigationPage(),
-
-    AppRoutes.programming: (context) => ProgrammingListPage(
-      actions: [
-        _action(
-          context,
-          label: 'Ver detalle de programación',
-          route: AppRoutes.programmingDetail,
-          icon: Icons.event_note,
-        ),
-      ],
+    AppRoutes.main: (context) => MainNavigationPage(
+      createProgrammingController: createProgrammingController,
     ),
+
+    AppRoutes.programming: (context) => createProgrammingController != null
+        ? CitizenProgrammingPage(createController: createProgrammingController)
+        : ProgrammingListPage(
+            actions: [
+              _action(
+                context,
+                label: 'Ver detalle de programación',
+                route: AppRoutes.programmingDetail,
+                icon: Icons.event_note,
+              ),
+            ],
+          ),
 
     AppRoutes.programmingDetail: (context) => ProgrammingDetailPage(
       actions: [
@@ -116,7 +124,9 @@ abstract final class AppRouter {
 }
 
 class MainNavigationPage extends StatefulWidget {
-  const MainNavigationPage({super.key});
+  const MainNavigationPage({super.key, this.createProgrammingController});
+
+  final ProgrammingController Function()? createProgrammingController;
 
   @override
   State<MainNavigationPage> createState() => _MainNavigationPageState();
@@ -181,23 +191,28 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
-      HomePage(
-        actions: [
-          AppRouter._action(
-            context,
-            label: 'Mis programaciones',
-            route: AppRoutes.programming,
-            icon: Icons.calendar_today_outlined,
-          ),
-          AppRouter._action(
-            context,
-            label: 'Ver seguimiento',
-            route: AppRoutes.tracking,
-            icon: Icons.map_outlined,
-            outlined: true,
-          ),
-        ],
-      ),
+      widget.createProgrammingController != null
+          ? CitizenHomePage(
+              createController: widget.createProgrammingController!,
+              active: _selectedIndex == 0,
+            )
+          : HomePage(
+              actions: [
+                AppRouter._action(
+                  context,
+                  label: 'Mis programaciones',
+                  route: AppRoutes.programming,
+                  icon: Icons.calendar_today_outlined,
+                ),
+                AppRouter._action(
+                  context,
+                  label: 'Ver seguimiento',
+                  route: AppRoutes.tracking,
+                  icon: Icons.map_outlined,
+                  outlined: true,
+                ),
+              ],
+            ),
 
       HistoryListPage(
         actions: [

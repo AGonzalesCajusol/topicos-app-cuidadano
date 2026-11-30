@@ -48,6 +48,9 @@ class _TopicosCiudadanoAppState extends State<TopicosCiudadanoApp> {
   Widget build(BuildContext context) {
     final routes = AppRouter.buildRoutes(
       createZoneController: _dependencies.createZoneController,
+      createProgrammingController: _dependencies.programmingRepository == null
+          ? null
+          : () => _dependencies.createProgrammingController()!,
       showMapTiles: _dependencies.useMapTiles,
     );
 

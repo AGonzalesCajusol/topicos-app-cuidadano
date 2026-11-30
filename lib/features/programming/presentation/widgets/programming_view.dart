@@ -1,0 +1,87 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../application/programming_controller.dart';
+
+class ProgrammingView extends StatefulWidget {
+  const ProgrammingView({
+    super.key,
+    required this.createController,
+    required this.builder,
+    this.daily = false,
+    this.active = true,
+  });
+
+  final ProgrammingController Function() createController;
+
+  final Widget Function(BuildContext context, ProgrammingController controller)
+  builder;
+
+  final bool daily;
+  final bool active;
+
+  @override
+  State<ProgrammingView> createState() => _ProgrammingViewState();
+}
+
+class _ProgrammingViewState extends State<ProgrammingView> {
+  late final ProgrammingController _controller;
+
+  bool _scheduled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = widget.createController();
+  }
+
+  void _scheduleInitialLoad() {
+    if (_scheduled) return;
+
+    _scheduled = true;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scheduled = false;
+
+      if (!mounted ||
+          !widget.active ||
+          ModalRoute.of(context)?.isCurrent == false ||
+          !_controller.canRequest ||
+          _controller.status != ProgrammingLoadStatus.initial) {
+        return;
+      }
+
+      if (widget.daily) {
+        unawaited(_controller.loadToday());
+      } else {
+        unawaited(_controller.loadMonth(_controller.month));
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = ModalRoute.of(context)?.isCurrent != false;
+
+    return ListenableBuilder(
+      listenable: _controller,
+      builder: (context, _) {
+        if (visible &&
+            widget.active &&
+            _controller.canRequest &&
+            _controller.status == ProgrammingLoadStatus.initial) {
+          _scheduleInitialLoad();
+        }
+
+        return widget.builder(context, _controller);
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+}

@@ -10,18 +10,23 @@ import '../features/zone/application/zone_controller.dart';
 import '../features/zone/data/repositories/zone_repository.dart';
 import '../features/zone/data/services/citizen_location_service.dart';
 
+import '../features/programming/application/programming_controller.dart';
+import '../features/programming/data/repositories/programming_repository.dart';
+
 class AppDependencies {
-  AppDependencies._({
-    required this.auth,
-    required this.zoneRepository,
-    required this.locationService,
+  AppDependencies._(
+    this.auth,
+    this.zoneRepository,
+    this.locationService,
+    this.programmingRepository,
     this._apiClient,
-  });
+  );
 
   final AuthController auth;
-
   final ZoneRepository zoneRepository;
   final CitizenLocationService locationService;
+
+  final ProgrammingRepository? programmingRepository;
 
   final ApiClient? _apiClient;
 
@@ -34,13 +39,12 @@ class AppDependencies {
 
     final storage = SecureStorageService();
 
-    final auth = AuthController(repository, storage);
-
     return AppDependencies._(
-      auth: auth,
-      zoneRepository: LaravelZoneRepository(apiClient),
-      locationService: CitizenLocationService(),
-      apiClient: apiClient,
+      AuthController(repository, storage),
+      LaravelZoneRepository(apiClient),
+      CitizenLocationService(),
+      LaravelProgrammingRepository(apiClient),
+      apiClient,
     );
   }
 
@@ -49,11 +53,14 @@ class AppDependencies {
     required TokenStorage storage,
     ZoneRepository? zoneRepository,
     CitizenLocationService? locationService,
+    ProgrammingRepository? programmingRepository,
   }) {
     return AppDependencies._(
-      auth: AuthController(repository, storage),
-      zoneRepository: zoneRepository ?? _UnavailableZoneRepository(),
-      locationService: locationService ?? CitizenLocationService(),
+      AuthController(repository, storage),
+      zoneRepository ?? _UnavailableZoneRepository(),
+      locationService ?? CitizenLocationService(),
+      programmingRepository,
+      null,
     );
   }
 
@@ -69,6 +76,18 @@ class AppDependencies {
       repository: zoneRepository,
       locationService: locationService,
     );
+  }
+
+  ProgrammingController? createProgrammingController() {
+    if (_disposed) {
+      throw StateError('Dependencias no disponibles.');
+    }
+
+    final repository = programmingRepository;
+
+    if (repository == null) return null;
+
+    return ProgrammingController(auth, repository);
   }
 
   void dispose() {
