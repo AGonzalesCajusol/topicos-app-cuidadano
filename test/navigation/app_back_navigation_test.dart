@@ -2,9 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:topicos_ciudadano/main.dart';
+import 'package:topicos_ciudadano/features/auth/presentation/login_page.dart';
+import 'package:topicos_ciudadano/features/auth/presentation/register_page.dart';
+import 'package:topicos_ciudadano/features/welcome/presentation/welcome_page.dart';
+import 'package:topicos_ciudadano/features/zone/presentation/zone_page.dart';
+import 'package:topicos_ciudadano/features/programming/presentation/programming_list_page.dart';
+import 'package:topicos_ciudadano/features/programming/presentation/programming_detail_page.dart';
+import 'package:topicos_ciudadano/features/tracking/presentation/tracking_page.dart';
+
+import '../support/test_dependencies.dart';
+import '../support/register_test_support.dart';
 
 Future<void> tapLabel(WidgetTester tester, String label) async {
+  await tester.pumpAndSettle();
+
   final finder = find.text(label);
+
   await tester.ensureVisible(finder);
   await tester.tap(finder);
   await tester.pumpAndSettle();
@@ -16,66 +29,94 @@ Future<void> pressBack(WidgetTester tester) async {
 }
 
 Future<void> enterMain(WidgetTester tester) async {
-  await tester.pumpWidget(const TopicosCiudadanoApp());
+  await tester.pumpWidget(
+    TopicosCiudadanoApp(createDependencies: createLoginTestDependencies),
+  );
 
   await tapLabel(tester, 'Iniciar sesión');
-  await tapLabel(tester, 'Continuar (provisional)');
-  await tapLabel(tester, 'Confirmar zona (provisional)');
+  await fillLoginForm(tester);
+  await submitLoginForm(tester);
+  await tester.pumpAndSettle();
 }
 
 Future<void> selectTab(WidgetTester tester, String label) async {
   await tester.tap(find.widgetWithText(NavigationDestination, label));
+
   await tester.pumpAndSettle();
 }
 
 void main() {
   testWidgets('Android back returns login to welcome', (tester) async {
-    await tester.pumpWidget(const TopicosCiudadanoApp());
+    await tester.pumpWidget(
+      TopicosCiudadanoApp(createDependencies: createTestDependencies),
+    );
 
     await tapLabel(tester, 'Iniciar sesión');
+
+    expect(find.byType(LoginPage), findsOneWidget);
+
     await pressBack(tester);
 
-    expect(find.text('Bienvenida'), findsOneWidget);
+    expect(find.byType(WelcomePage), findsOneWidget);
   });
 
   testWidgets('Visible back button returns register to welcome', (
     tester,
   ) async {
-    await tester.pumpWidget(const TopicosCiudadanoApp());
+    await tester.pumpWidget(
+      TopicosCiudadanoApp(createDependencies: createTestDependencies),
+    );
 
     await tapLabel(tester, 'Crear cuenta');
+
+    expect(find.byType(RegisterPage), findsOneWidget);
 
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
-    expect(find.text('Bienvenida'), findsOneWidget);
+    expect(find.byType(WelcomePage), findsOneWidget);
   });
 
-  testWidgets('Zone back returns to authentication', (tester) async {
-    await tester.pumpWidget(const TopicosCiudadanoApp());
+  testWidgets('Successful registration clears authentication stack', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      TopicosCiudadanoApp(createDependencies: createRegisterTestDependencies),
+    );
 
-    await tapLabel(tester, 'Iniciar sesión');
-    await tapLabel(tester, 'Continuar (provisional)');
-    await pressBack(tester);
+    await tapLabel(tester, 'Crear cuenta');
+    await fillRegisterForm(tester);
+    await submitRegisterForm(tester);
+    await tester.pumpAndSettle();
 
-    expect(find.text('Iniciar sesión'), findsOneWidget);
-    expect(find.text('Mi zona'), findsNothing);
+    expect(find.byType(ZonePage), findsOneWidget);
+
+    final context = tester.element(find.byType(ZonePage));
+
+    expect(Navigator.of(context).canPop(), isFalse);
+
+    expect(find.byType(RegisterPage, skipOffstage: false), findsNothing);
+
+    expect(find.byType(WelcomePage, skipOffstage: false), findsNothing);
   });
 
   testWidgets('Tracking returns through programming screens', (tester) async {
     await enterMain(tester);
-
     await tapLabel(tester, 'Mis programaciones');
+
     await tapLabel(tester, 'Ver detalle de programación');
+
     await tapLabel(tester, 'Ver seguimiento');
 
-    await pressBack(tester);
-
-    expect(find.text('Detalle de programación'), findsOneWidget);
+    expect(find.byType(TrackingPage), findsOneWidget);
 
     await pressBack(tester);
 
-    expect(find.text('Ver detalle de programación'), findsOneWidget);
+    expect(find.byType(ProgrammingDetailPage), findsOneWidget);
+
+    await pressBack(tester);
+
+    expect(find.byType(ProgrammingListPage), findsOneWidget);
 
     await pressBack(tester);
 
@@ -85,33 +126,29 @@ void main() {
   testWidgets('Back from history and profile returns to home', (tester) async {
     await enterMain(tester);
 
-    await selectTab(tester, 'Historial');
-    await pressBack(tester);
+    for (final label in ['Historial', 'Perfil']) {
+      await selectTab(tester, label);
+      await pressBack(tester);
 
-    expect(find.text('Mis programaciones'), findsOneWidget);
+      final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
 
-    await selectTab(tester, 'Perfil');
-    await pressBack(tester);
-
-    expect(find.text('Mis programaciones'), findsOneWidget);
+      expect(bar.selectedIndex, 0);
+    }
   });
 
   testWidgets('Home back requests exit confirmation', (tester) async {
     await enterMain(tester);
-
-    final context = tester.element(find.byType(NavigationBar));
-
-    expect(Navigator.of(context).canPop(), isFalse);
-
     await pressBack(tester);
+
+    expect(find.byType(AlertDialog), findsOneWidget);
 
     expect(find.text('¿Salir de TOPICOS?'), findsOneWidget);
 
-    await tapLabel(tester, 'Cancelar');
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
 
-    expect(find.text('¿Salir de TOPICOS?'), findsNothing);
+    expect(find.byType(AlertDialog), findsNothing);
 
     expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.text('Mis programaciones'), findsOneWidget);
   });
 }

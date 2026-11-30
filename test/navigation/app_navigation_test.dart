@@ -2,24 +2,39 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:topicos_ciudadano/main.dart';
+import 'package:topicos_ciudadano/features/tracking/presentation/tracking_page.dart';
+import 'package:topicos_ciudadano/features/rating/presentation/rating_page.dart';
+import 'package:topicos_ciudadano/features/zone/presentation/zone_page.dart';
+import 'package:topicos_ciudadano/features/profile/presentation/profile_page.dart';
+import 'package:topicos_ciudadano/features/auth/presentation/auth_scope.dart';
+
+import '../support/test_dependencies.dart';
+import '../support/register_test_support.dart';
 
 Future<void> tapLabel(WidgetTester tester, String label) async {
+  await tester.pumpAndSettle();
+
   final finder = find.text(label);
+
   await tester.ensureVisible(finder);
   await tester.tap(finder);
   await tester.pumpAndSettle();
 }
 
 Future<void> enterMain(WidgetTester tester) async {
-  await tester.pumpWidget(const TopicosCiudadanoApp());
+  await tester.pumpWidget(
+    TopicosCiudadanoApp(createDependencies: createLoginTestDependencies),
+  );
 
   await tapLabel(tester, 'Iniciar sesión');
-  await tapLabel(tester, 'Continuar (provisional)');
-  await tapLabel(tester, 'Confirmar zona (provisional)');
+  await fillLoginForm(tester);
+  await submitLoginForm(tester);
+  await tester.pumpAndSettle();
 }
 
 Future<void> selectTab(WidgetTester tester, String label) async {
   await tester.tap(find.widgetWithText(NavigationDestination, label));
+
   await tester.pumpAndSettle();
 }
 
@@ -28,47 +43,58 @@ void main() {
     await enterMain(tester);
 
     expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.text('Mis programaciones'), findsOneWidget);
   });
 
-  testWidgets('Register flow reaches main navigation', (tester) async {
-    await tester.pumpWidget(const TopicosCiudadanoApp());
+  testWidgets('Registration reaches zone selection', (tester) async {
+    await tester.pumpWidget(
+      TopicosCiudadanoApp(createDependencies: createRegisterTestDependencies),
+    );
 
     await tapLabel(tester, 'Crear cuenta');
-    await tapLabel(tester, 'Continuar (provisional)');
-    await tapLabel(tester, 'Confirmar zona (provisional)');
+    await fillRegisterForm(tester);
+    await submitRegisterForm(tester);
+    await tester.pumpAndSettle();
 
-    expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.text('Mis programaciones'), findsOneWidget);
+    expect(find.byType(ZonePage), findsOneWidget);
+
+    final auth = AuthScope.read(tester.element(find.byType(ZonePage)));
+
+    expect(auth.isAuthenticated, isTrue);
+    expect(auth.needsZone, isTrue);
   });
 
   testWidgets('Programming flow reaches tracking', (tester) async {
     await enterMain(tester);
 
     await tapLabel(tester, 'Mis programaciones');
+
     await tapLabel(tester, 'Ver detalle de programación');
+
     await tapLabel(tester, 'Ver seguimiento');
 
-    expect(find.text('Seguimiento del recorrido'), findsOneWidget);
+    expect(find.byType(TrackingPage), findsOneWidget);
   });
 
   testWidgets('History flow reaches rating', (tester) async {
     await enterMain(tester);
-
     await selectTab(tester, 'Historial');
+
     await tapLabel(tester, 'Ver detalle del recorrido');
+
     await tapLabel(tester, 'Calificar servicio');
 
-    expect(find.text('Calificar servicio'), findsOneWidget);
+    expect(find.byType(RatingPage), findsOneWidget);
   });
 
-  testWidgets('Profile flow returns to welcome', (tester) async {
+  testWidgets('Authenticated citizen can open profile', (tester) async {
     await enterMain(tester);
-
     await selectTab(tester, 'Perfil');
-    await tapLabel(tester, 'Cerrar sesión (provisional)');
 
-    expect(find.text('Bienvenida'), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(ProfilePage), findsOneWidget);
+
+    final auth = AuthScope.read(tester.element(find.byType(ProfilePage)));
+
+    expect(auth.isAuthenticated, isTrue);
+    expect(auth.citizen, isNotNull);
   });
 }

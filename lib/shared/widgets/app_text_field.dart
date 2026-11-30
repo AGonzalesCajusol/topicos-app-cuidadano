@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class AppTextField extends StatelessWidget {
   const AppTextField({
@@ -15,6 +16,15 @@ class AppTextField extends StatelessWidget {
     this.enabled = true,
     this.readOnly = false,
     this.maxLines = 1,
+    this.inputFormatters,
+    this.textInputAction,
+    this.onFieldSubmitted,
+    this.autofillHints,
+    this.forceErrorText,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
+    this.textCapitalization = TextCapitalization.none,
+    this.labelAbove = false,
   });
 
   final String label;
@@ -30,9 +40,19 @@ class AppTextField extends StatelessWidget {
   final bool readOnly;
   final int maxLines;
 
+  final List<TextInputFormatter>? inputFormatters;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onFieldSubmitted;
+  final Iterable<String>? autofillHints;
+  final String? forceErrorText;
+  final bool autocorrect;
+  final bool enableSuggestions;
+  final TextCapitalization textCapitalization;
+  final bool labelAbove;
+
   @override
   Widget build(BuildContext context) {
-    return TextFormField(
+    final field = TextFormField(
       controller: controller,
       keyboardType: keyboardType,
       validator: validator,
@@ -41,12 +61,42 @@ class AppTextField extends StatelessWidget {
       enabled: enabled,
       readOnly: readOnly,
       maxLines: obscureText ? 1 : maxLines,
+      inputFormatters: inputFormatters,
+      textInputAction: textInputAction,
+      onFieldSubmitted: onFieldSubmitted,
+      autofillHints: autofillHints,
+      forceErrorText: forceErrorText,
+      autocorrect: autocorrect,
+      enableSuggestions: enableSuggestions,
+      textCapitalization: textCapitalization,
       decoration: InputDecoration(
-        labelText: label,
+        labelText: labelAbove ? null : label,
         hintText: hint,
-        prefixIcon: prefixIcon == null ? null : Icon(prefixIcon),
+        prefixIcon: prefixIcon == null ? null : Icon(prefixIcon, size: 20),
         suffixIcon: suffixIcon,
       ),
+    );
+
+    if (!labelAbove) {
+      return field;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ExcludeSemantics(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Semantics(label: label, child: field),
+      ],
     );
   }
 }

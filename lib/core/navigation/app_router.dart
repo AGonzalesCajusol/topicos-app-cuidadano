@@ -15,73 +15,32 @@ import '../../features/rating/presentation/rating_page.dart';
 import '../../features/history/presentation/history_list_page.dart';
 import '../../features/history/presentation/history_detail_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
+import '../../features/auth/presentation/widgets/session_logout_button.dart';
 
-abstract final class AppRoutes {
-  static const welcome = '/';
-  static const login = '/login';
-  static const register = '/register';
-  static const zone = '/zone';
-  static const main = '/main';
-  static const programming = '/programming';
-  static const programmingDetail = '/programming/detail';
-  static const tracking = '/tracking';
-  static const rating = '/rating';
-  static const historyDetail = '/history/detail';
-}
+import 'app_routes.dart';
+
+export 'app_routes.dart';
 
 abstract final class AppRouter {
   static Map<String, WidgetBuilder> get routes => {
     AppRoutes.welcome: (context) => WelcomePage(
       actions: [
-        _action(
-          context,
-          label: 'Iniciar sesión',
-          route: AppRoutes.login,
-          icon: Icons.login,
-        ),
+        _action(context, label: 'Iniciar sesión', route: AppRoutes.login),
         _action(
           context,
           label: 'Crear cuenta',
           route: AppRoutes.register,
-          icon: Icons.person_add_alt_1,
           outlined: true,
         ),
       ],
     ),
 
-    AppRoutes.login: (context) => LoginPage(
-      actions: [
-        _action(
-          context,
-          label: 'Continuar (provisional)',
-          route: AppRoutes.zone,
-          icon: Icons.arrow_forward,
-        ),
-      ],
-    ),
+    AppRoutes.login: (context) => const LoginPage(),
 
-    AppRoutes.register: (context) => RegisterPage(
-      actions: [
-        _action(
-          context,
-          label: 'Continuar (provisional)',
-          route: AppRoutes.zone,
-          icon: Icons.arrow_forward,
-        ),
-      ],
-    ),
+    AppRoutes.register: (context) => const RegisterPage(),
 
-    AppRoutes.zone: (context) => ZonePage(
-      actions: [
-        _action(
-          context,
-          label: 'Confirmar zona (provisional)',
-          route: AppRoutes.main,
-          icon: Icons.check_circle_outline,
-          clearStack: true,
-        ),
-      ],
-    ),
+    AppRoutes.zone: (context) =>
+        const ZonePage(actions: [SessionLogoutButton()]),
 
     AppRoutes.main: (context) => const MainNavigationPage(),
 
@@ -129,19 +88,13 @@ abstract final class AppRouter {
     required String route,
     IconData? icon,
     bool outlined = false,
-    bool clearStack = false,
   }) {
     return AppButton(
       label: label,
       icon: icon,
       isOutlined: outlined,
       onPressed: () {
-        if (clearStack) {
-          Navigator.of(context)
-              .pushNamedAndRemoveUntil(route, (previousRoute) => false);
-        } else {
-          Navigator.of(context).pushNamed(route);
-        }
+        Navigator.of(context).pushNamed(route);
       },
     );
   }
@@ -242,18 +195,7 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
         ],
       ),
 
-      ProfilePage(
-        actions: [
-          AppRouter._action(
-            context,
-            label: 'Cerrar sesión (provisional)',
-            route: AppRoutes.welcome,
-            icon: Icons.logout,
-            outlined: true,
-            clearStack: true,
-          ),
-        ],
-      ),
+      const SessionProfilePage(),
     ];
 
     return PopScope<Object?>(

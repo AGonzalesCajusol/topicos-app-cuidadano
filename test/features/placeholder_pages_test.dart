@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:topicos_ciudadano/core/theme/app_theme.dart';
 
-import 'package:topicos_ciudadano/features/welcome/presentation/welcome_page.dart';
-import 'package:topicos_ciudadano/features/auth/presentation/login_page.dart';
-import 'package:topicos_ciudadano/features/auth/presentation/register_page.dart';
 import 'package:topicos_ciudadano/features/zone/presentation/zone_page.dart';
 import 'package:topicos_ciudadano/features/home/presentation/home_page.dart';
 import 'package:topicos_ciudadano/features/programming/presentation/programming_list_page.dart';
@@ -17,9 +14,6 @@ import 'package:topicos_ciudadano/features/profile/presentation/profile_page.dar
 
 void main() {
   final pages = <String, Widget>{
-    'Bienvenida': const WelcomePage(),
-    'Iniciar sesión': const LoginPage(),
-    'Crear cuenta': const RegisterPage(),
     'Mi zona': const ZonePage(),
     'Inicio': const HomePage(),
     'Mis programaciones': const ProgrammingListPage(),
