@@ -21,6 +21,18 @@ class CitizenModel {
 
   bool get hasZone => zoneId != null;
 
+  CitizenModel withZoneId(int? zoneId) {
+    return CitizenModel._(
+      id: id,
+      dni: dni,
+      firstName: firstName,
+      lastName: lastName,
+      fullName: fullName,
+      email: email,
+      zoneId: zoneId,
+    );
+  }
+
   factory CitizenModel.fromJson(Object? json) {
     if (json is! Map<String, dynamic>) {
       throw _invalidResponse();

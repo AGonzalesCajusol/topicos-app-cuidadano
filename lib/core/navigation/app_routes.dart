@@ -3,6 +3,7 @@ abstract final class AppRoutes {
   static const login = '/login';
   static const register = '/register';
   static const zone = '/zone';
+  static const zoneManage = '/zone/manage';
   static const main = '/main';
   static const programming = '/programming';
   static const programmingDetail = '/programming/detail';

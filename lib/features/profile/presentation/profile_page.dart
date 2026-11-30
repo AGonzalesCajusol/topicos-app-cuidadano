@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/navigation/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_design.dart';
 import '../../../shared/widgets/app_placeholder_page.dart';
@@ -18,7 +19,15 @@ class SessionProfilePage extends StatelessWidget {
 
     return ProfilePage(
       citizen: auth.citizen,
-      actions: const [SessionLogoutButton()],
+      actions: [
+        if (auth.citizen?.hasZone == true)
+          OutlinedButton(
+            onPressed: () =>
+                Navigator.of(context).pushNamed(AppRoutes.zoneManage),
+            child: const Text('Consultar o cambiar mi zona'),
+          ),
+        const SessionLogoutButton(),
+      ],
     );
   }
 }

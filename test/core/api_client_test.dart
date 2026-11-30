@@ -110,6 +110,30 @@ void main() {
     });
   }
 
+  test('HTTP 409 preserves conflict code', () async {
+    api = createApi((request) async {
+      return http.Response(
+        jsonEncode({
+          'success': false,
+          'message': 'Tu zona cambió.',
+          'code': 'zone_changed',
+        }),
+        409,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    await expectLater(
+      api.post('zonas/confirmar'),
+      throwsA(
+        isA<ApiException>()
+            .having((error) => error.type, 'type', ApiErrorType.conflict)
+            .having((error) => error.code, 'code', 'zone_changed')
+            .having((error) => error.message, 'message', 'Tu zona cambió.'),
+      ),
+    );
+  });
+
   test('invalid JSON response is rejected', () async {
     api = createApi((request) async {
       return http.Response('<html>Error</html>', 200);

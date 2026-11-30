@@ -17,6 +17,7 @@ class AuthController extends ChangeNotifier {
   AuthStatus _status = AuthStatus.initial;
   CitizenModel? _citizen;
   String? _token;
+  Object? _sessionIdentity;
   ApiException? _error;
 
   bool _isBusy = false;
@@ -29,6 +30,8 @@ class AuthController extends ChangeNotifier {
 
   bool get isAuthenticated =>
       _status == AuthStatus.authenticated && _citizen != null && _token != null;
+
+  Object? get sessionIdentity => isAuthenticated ? _sessionIdentity : null;
 
   bool get needsZone => isAuthenticated && !_citizen!.hasZone;
 
@@ -44,6 +47,7 @@ class AuthController extends ChangeNotifier {
     await _run(() async {
       _citizen = null;
       _token = null;
+      _sessionIdentity = null;
 
       try {
         final storedToken = await _storage.readToken();
@@ -56,6 +60,7 @@ class AuthController extends ChangeNotifier {
         final citizen = await _repository.profile(token: storedToken);
 
         _token = storedToken;
+        _sessionIdentity = Object();
         _citizen = citizen;
         _status = AuthStatus.authenticated;
       } on ApiException catch (error) {
@@ -118,6 +123,59 @@ class AuthController extends ChangeNotifier {
     });
   }
 
+  Future<T> runAuthenticated<T>(
+    Future<T> Function(String token) operation, {
+    int? Function(T result)? zoneIdFromResult,
+  }) async {
+    final token = _token;
+    final identity = sessionIdentity;
+
+    if (_disposed || token == null || identity == null) {
+      throw const ApiException(
+        type: ApiErrorType.unauthorized,
+        message: 'Tu sesión no está disponible.',
+      );
+    }
+
+    if (_isBusy) {
+      throw const ApiException(
+        type: ApiErrorType.conflict,
+        message: 'Hay otra operación en curso.',
+      );
+    }
+
+    _isBusy = true;
+    _notifySafely();
+
+    try {
+      final result = await operation(token);
+
+      if (_disposed || sessionIdentity != identity) {
+        throw const ApiException(
+          type: ApiErrorType.unauthorized,
+          message: 'La sesión cambió durante la operación.',
+        );
+      }
+
+      if (zoneIdFromResult != null) {
+        _citizen = _citizen!.withZoneId(zoneIdFromResult(result));
+      }
+
+      return result;
+    } on ApiException catch (error) {
+      if (!_disposed &&
+          sessionIdentity == identity &&
+          (error.isUnauthorized || error.type == ApiErrorType.forbidden)) {
+        await _clearLocalSession();
+      }
+
+      rethrow;
+    } finally {
+      _isBusy = false;
+      _notifySafely();
+    }
+  }
+
   Future<void> logout() async {
     final currentToken = _token;
 
@@ -162,12 +220,14 @@ class AuthController extends ChangeNotifier {
     }
 
     _token = response.accessToken;
+    _sessionIdentity = Object();
     _citizen = response.citizen;
     _status = AuthStatus.authenticated;
   }
 
   Future<void> _clearLocalSession() async {
     _token = null;
+    _sessionIdentity = null;
     _citizen = null;
 
     try {

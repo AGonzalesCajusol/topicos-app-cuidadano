@@ -7,6 +7,7 @@ abstract final class AuthRoutePolicy {
 
   static const _routesRequiringZone = <String>{
     AppRoutes.main,
+    AppRoutes.zoneManage,
     AppRoutes.programming,
     AppRoutes.programmingDetail,
     AppRoutes.tracking,

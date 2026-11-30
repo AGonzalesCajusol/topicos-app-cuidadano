@@ -33,4 +33,8 @@ abstract final class ApiConfig {
   static const login = 'login';
   static const profile = 'perfil';
   static const logout = 'logout';
+  static const zones = 'zonas';
+  static const currentZone = 'zona';
+  static const detectZone = 'zonas/detectar';
+  static const confirmZone = 'zonas/confirmar';
 }

@@ -7,6 +7,7 @@ import '../../features/welcome/presentation/welcome_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/register_page.dart';
 import '../../features/zone/presentation/zone_page.dart';
+import '../../features/zone/application/zone_controller.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/programming/presentation/programming_list_page.dart';
 import '../../features/programming/presentation/programming_detail_page.dart';
@@ -22,7 +23,12 @@ import 'app_routes.dart';
 export 'app_routes.dart';
 
 abstract final class AppRouter {
-  static Map<String, WidgetBuilder> get routes => {
+  static Map<String, WidgetBuilder> get routes => buildRoutes();
+
+  static Map<String, WidgetBuilder> buildRoutes({
+    ZoneController Function()? createZoneController,
+    bool showMapTiles = false,
+  }) => {
     AppRoutes.welcome: (context) => WelcomePage(
       actions: [
         _action(context, label: 'Iniciar sesión', route: AppRoutes.login),
@@ -39,8 +45,17 @@ abstract final class AppRouter {
 
     AppRoutes.register: (context) => const RegisterPage(),
 
-    AppRoutes.zone: (context) =>
-        const ZonePage(actions: [SessionLogoutButton()]),
+    AppRoutes.zone: (context) => ZonePage(
+      createController: createZoneController,
+      showTiles: showMapTiles,
+      actions: const [SessionLogoutButton()],
+    ),
+
+    AppRoutes.zoneManage: (context) => ZonePage(
+      createController: createZoneController,
+      allowBack: true,
+      showTiles: showMapTiles,
+    ),
 
     AppRoutes.main: (context) => const MainNavigationPage(),
 

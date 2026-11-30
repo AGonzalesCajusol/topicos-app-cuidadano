@@ -131,6 +131,7 @@ class ApiClient {
       401 => ApiErrorType.unauthorized,
       403 => ApiErrorType.forbidden,
       404 => ApiErrorType.notFound,
+      409 => ApiErrorType.conflict,
       422 => ApiErrorType.validation,
       429 => ApiErrorType.rateLimited,
       >= 500 => ApiErrorType.server,
@@ -141,6 +142,8 @@ class ApiClient {
       ApiErrorType.unauthorized => 'No autorizado.',
       ApiErrorType.forbidden => 'Acceso denegado.',
       ApiErrorType.notFound => 'Recurso no encontrado.',
+      ApiErrorType.conflict =>
+        'La información cambió. Actualízala e intenta nuevamente.',
       ApiErrorType.validation => 'Revise los datos ingresados.',
       ApiErrorType.rateLimited => 'Demasiados intentos. Intente más tarde.',
       ApiErrorType.server => 'Ocurrió un error en el servidor.',
@@ -162,6 +165,7 @@ class ApiClient {
     }
 
     final useServerMessage =
+        type == ApiErrorType.conflict ||
         type == ApiErrorType.validation ||
         type == ApiErrorType.unauthorized ||
         type == ApiErrorType.forbidden;
@@ -175,6 +179,7 @@ class ApiClient {
               serverMessage.isNotEmpty
           ? serverMessage
           : defaultMessage,
+      code: data?['code'] is String ? data!['code'] as String : null,
       errors: errors,
     );
   }

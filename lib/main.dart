@@ -46,7 +46,10 @@ class _TopicosCiudadanoAppState extends State<TopicosCiudadanoApp> {
 
   @override
   Widget build(BuildContext context) {
-    final routes = AppRouter.routes;
+    final routes = AppRouter.buildRoutes(
+      createZoneController: _dependencies.createZoneController,
+      showMapTiles: _dependencies.useMapTiles,
+    );
 
     final welcomeBuilder = routes[AppRoutes.welcome]!;
 
