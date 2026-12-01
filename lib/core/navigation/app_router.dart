@@ -14,6 +14,8 @@ import '../../features/programming/application/programming_controller.dart';
 import '../../features/programming/presentation/citizen_programming_page.dart';
 import '../../features/programming/presentation/programming_list_page.dart';
 import '../../features/programming/presentation/programming_detail_page.dart';
+import '../../features/programming/presentation/citizen_programming_detail_page.dart';
+import '../../features/programming/application/programming_detail_controller.dart';
 import '../../features/tracking/presentation/tracking_page.dart';
 import '../../features/rating/presentation/rating_page.dart';
 import '../../features/history/presentation/history_list_page.dart';
@@ -32,6 +34,8 @@ abstract final class AppRouter {
     ZoneController Function()? createZoneController,
     bool showMapTiles = false,
     ProgrammingController Function()? createProgrammingController,
+    ProgrammingDetailController Function(int)?
+    createProgrammingDetailController,
   }) => {
     AppRoutes.welcome: (context) => WelcomePage(
       actions: [
@@ -78,16 +82,35 @@ abstract final class AppRouter {
             ],
           ),
 
-    AppRoutes.programmingDetail: (context) => ProgrammingDetailPage(
-      actions: [
-        _action(
-          context,
-          label: 'Ver seguimiento',
-          route: AppRoutes.tracking,
-          icon: Icons.map_outlined,
-        ),
-      ],
-    ),
+    AppRoutes.programmingDetail: (context) {
+      if (createProgrammingDetailController == null) {
+        return ProgrammingDetailPage(
+          actions: [
+            _action(
+              context,
+              label: 'Ver seguimiento',
+              route: AppRoutes.tracking,
+              icon: Icons.map_outlined,
+            ),
+          ],
+        );
+      }
+
+      final argument = ModalRoute.of(context)?.settings.arguments;
+
+      if (argument is! int || argument <= 0) {
+        return Scaffold(
+          appBar: AppBar(title: const Text('Detalle del servicio')),
+          body: const Center(child: Text('Programación no válida.')),
+        );
+      }
+
+      return CitizenProgrammingDetailPage(
+        programmingId: argument,
+        createController: createProgrammingDetailController,
+        showTiles: showMapTiles,
+      );
+    },
 
     AppRoutes.tracking: (context) => const TrackingPage(),
 

@@ -10,12 +10,14 @@ class ZoneMap extends StatelessWidget {
   const ZoneMap({
     super.key,
     required this.zones,
+    this.perimeter = const [],
     this.location,
     this.selectedZoneId,
     this.showTiles = true,
   });
 
   final List<ZoneModel> zones;
+  final List<LatLng> perimeter;
   final CitizenLocation? location;
   final int? selectedZoneId;
   final bool showTiles;
@@ -30,6 +32,7 @@ class ZoneMap extends StatelessWidget {
 
     final points = <LatLng>[
       for (final zone in validZones) ...zone.perimeter,
+      if (perimeter.length >= 4) ...perimeter,
       ?position,
     ];
 
@@ -87,6 +90,13 @@ class ZoneMap extends StatelessWidget {
 
                 PolygonLayer(
                   polygons: [
+                    if (perimeter.length >= 4)
+                      Polygon(
+                        points: perimeter,
+                        color: const Color(0x40166534),
+                        borderColor: AppColors.primary,
+                        borderStrokeWidth: 2,
+                      ),
                     for (final zone in validZones)
                       Polygon(
                         points: zone.perimeter,

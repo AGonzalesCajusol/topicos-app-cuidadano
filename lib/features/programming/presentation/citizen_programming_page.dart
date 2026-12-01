@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/navigation/app_routes.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_design.dart';
 
@@ -170,7 +172,13 @@ class CitizenProgrammingPage extends StatelessWidget {
                             )
                           else
                             for (final item in controller.selectedItems) ...[
-                              ProgrammingCard(programming: item),
+                              ProgrammingCard(
+                                programming: item,
+                                onTap: () => Navigator.of(context).pushNamed(
+                                  AppRoutes.programmingDetail,
+                                  arguments: item.id,
+                                ),
+                              ),
                               const SizedBox(height: 14),
                             ],
                         ],

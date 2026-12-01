@@ -190,7 +190,13 @@ class CitizenHomePage extends StatelessWidget {
                         )
                       else
                         for (final item in controller.items) ...[
-                          ProgrammingCard(programming: item),
+                          ProgrammingCard(
+                            programming: item,
+                            onTap: () => Navigator.of(context).pushNamed(
+                              AppRoutes.programmingDetail,
+                              arguments: item.id,
+                            ),
+                          ),
                           const SizedBox(height: 12),
                         ],
                       const SizedBox(height: 24),

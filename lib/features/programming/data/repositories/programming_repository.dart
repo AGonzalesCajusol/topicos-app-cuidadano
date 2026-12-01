@@ -2,8 +2,14 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/network/api_exception.dart';
 
 import '../models/programming_models.dart';
+import '../models/programming_detail_model.dart';
 
 abstract interface class ProgrammingRepository {
+  Future<ProgrammingDetailModel> detail({
+    required String token,
+    required int programmingId,
+  });
+
   Future<ProgrammingCollection> month({
     required String token,
     required DateTime? month,
@@ -17,6 +23,33 @@ class LaravelProgrammingRepository implements ProgrammingRepository {
   LaravelProgrammingRepository(this._apiClient);
 
   final ApiClient _apiClient;
+
+  @override
+  Future<ProgrammingDetailModel> detail({
+    required String token,
+    required int programmingId,
+  }) async {
+    if (programmingId <= 0) {
+      throw ArgumentError.value(
+        programmingId,
+        'programmingId',
+        'El identificador debe ser positivo.',
+      );
+    }
+
+    final json = await _apiClient.get(
+      'programaciones/$programmingId',
+      token: token,
+    );
+
+    final result = ProgrammingDetailModel.fromJson(json);
+
+    if (result.id != programmingId) {
+      invalidProgrammingResponse();
+    }
+
+    return result;
+  }
 
   @override
   Future<ProgrammingCollection> month({

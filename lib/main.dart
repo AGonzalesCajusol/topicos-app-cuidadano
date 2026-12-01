@@ -51,6 +51,10 @@ class _TopicosCiudadanoAppState extends State<TopicosCiudadanoApp> {
       createProgrammingController: _dependencies.programmingRepository == null
           ? null
           : () => _dependencies.createProgrammingController()!,
+      createProgrammingDetailController:
+          _dependencies.programmingRepository == null
+          ? null
+          : (id) => _dependencies.createProgrammingDetailController(id)!,
       showMapTiles: _dependencies.useMapTiles,
     );
 
