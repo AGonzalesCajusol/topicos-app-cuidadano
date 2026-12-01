@@ -24,6 +24,9 @@ import '../../features/rating/presentation/rating_page.dart';
 import '../../features/rating/presentation/citizen_rating_page.dart';
 import '../../features/rating/application/rating_controller.dart';
 import '../../features/history/presentation/history_list_page.dart';
+import '../../features/history/presentation/citizen_history_page.dart';
+import '../../features/history/presentation/citizen_history_detail_page.dart';
+import '../../features/history/application/history_controller.dart';
 import '../../features/history/presentation/history_detail_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
 import '../../features/auth/presentation/widgets/session_logout_button.dart';
@@ -38,6 +41,7 @@ abstract final class AppRouter {
   static Map<String, WidgetBuilder> buildRoutes({
     ZoneController Function()? createZoneController,
     bool showMapTiles = false,
+    HistoryController Function(int?)? createHistoryController,
     RatingController Function(int)? createRatingController,
     TrackingController Function(int)? createTrackingController,
     CitizenLocationService? trackingLocationService,
@@ -74,6 +78,7 @@ abstract final class AppRouter {
     ),
 
     AppRoutes.main: (context) => MainNavigationPage(
+      createHistoryController: createHistoryController,
       createProgrammingController: createProgrammingController,
     ),
 
@@ -142,16 +147,35 @@ abstract final class AppRouter {
       );
     },
 
-    AppRoutes.historyDetail: (context) => HistoryDetailPage(
-      actions: [
-        _action(
-          context,
-          label: 'Calificar servicio',
-          route: AppRoutes.rating,
-          icon: Icons.star_outline,
-        ),
-      ],
-    ),
+    AppRoutes.historyDetail: (context) {
+      if (createHistoryController != null) {
+        final argument = ModalRoute.of(context)?.settings.arguments;
+
+        if (argument is! int || argument <= 0) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Detalle del recorrido')),
+            body: const Center(child: Text('Programación no válida.')),
+          );
+        }
+
+        return CitizenHistoryDetailPage(
+          programmingId: argument,
+          createController: createHistoryController,
+          showTiles: showMapTiles,
+        );
+      }
+
+      return HistoryDetailPage(
+        actions: [
+          _action(
+            context,
+            label: 'Calificar servicio',
+            route: AppRoutes.rating,
+            icon: Icons.star_outline,
+          ),
+        ],
+      );
+    },
 
     AppRoutes.rating: (context) {
       if (createRatingController == null) {
@@ -193,7 +217,13 @@ abstract final class AppRouter {
 }
 
 class MainNavigationPage extends StatefulWidget {
-  const MainNavigationPage({super.key, this.createProgrammingController});
+  const MainNavigationPage({
+    super.key,
+    this.createProgrammingController,
+    this.createHistoryController,
+  });
+
+  final HistoryController Function(int?)? createHistoryController;
 
   final ProgrammingController Function()? createProgrammingController;
 
@@ -283,16 +313,21 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
               ],
             ),
 
-      HistoryListPage(
-        actions: [
-          AppRouter._action(
-            context,
-            label: 'Ver detalle del recorrido',
-            route: AppRoutes.historyDetail,
-            icon: Icons.receipt_long_outlined,
-          ),
-        ],
-      ),
+      widget.createHistoryController != null
+          ? CitizenHistoryTab(
+              createController: widget.createHistoryController!,
+              active: _selectedIndex == 1,
+            )
+          : HistoryListPage(
+              actions: [
+                AppRouter._action(
+                  context,
+                  label: 'Ver detalle del recorrido',
+                  route: AppRoutes.historyDetail,
+                  icon: Icons.receipt_long_outlined,
+                ),
+              ],
+            ),
 
       const SessionProfilePage(),
     ];

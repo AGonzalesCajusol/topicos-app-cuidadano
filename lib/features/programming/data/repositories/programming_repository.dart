@@ -3,10 +3,24 @@ import '../../../../core/network/api_exception.dart';
 
 import '../models/programming_models.dart';
 import '../models/programming_detail_model.dart';
+import '../../../history/data/models/history_models.dart';
 import '../../../rating/data/models/rating_models.dart';
 import '../../../tracking/data/models/tracking_models.dart';
 
 abstract interface class ProgrammingRepository {
+  Future<HistoryListModel> history({
+    required String token,
+    String? from,
+    String? to,
+    int page = 1,
+  });
+
+  Future<HistoryDetailModel> historyDetail({
+    required String token,
+    required int programmingId,
+    int routePage = 1,
+  });
+
   Future<RatingModel> getRating({
     required String token,
     required int programmingId,
@@ -42,6 +56,57 @@ class LaravelProgrammingRepository implements ProgrammingRepository {
   LaravelProgrammingRepository(this._apiClient);
 
   final ApiClient _apiClient;
+
+  @override
+  Future<HistoryListModel> history({
+    required String token,
+    String? from,
+    String? to,
+    int page = 1,
+  }) async {
+    final response = await _apiClient.get(
+      'historial',
+      token: token,
+      queryParameters: {
+        'page': '$page',
+        'per_page': '20',
+        'from': ?from,
+        'to': ?to,
+      },
+    );
+
+    final result = HistoryListModel.fromJson(response);
+
+    if (result.pagination.currentPage != page ||
+        result.from != from ||
+        result.to != to) {
+      invalidProgrammingResponse();
+    }
+
+    return result;
+  }
+
+  @override
+  Future<HistoryDetailModel> historyDetail({
+    required String token,
+    required int programmingId,
+    int routePage = 1,
+  }) async {
+    final response = await _apiClient.get(
+      'historial/$programmingId',
+      token: token,
+      queryParameters: {'route_page': '$routePage'},
+    );
+
+    final result = HistoryDetailModel.fromJson(response);
+
+    if (result.programmingId != programmingId ||
+        result.pagination.currentPage != routePage) {
+      invalidProgrammingResponse();
+    }
+
+    return result;
+  }
 
   @override
   Future<RatingModel> getRating({

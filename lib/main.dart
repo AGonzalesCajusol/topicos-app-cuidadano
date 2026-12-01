@@ -62,6 +62,9 @@ class _TopicosCiudadanoAppState extends State<TopicosCiudadanoApp> {
       createRatingController: _dependencies.programmingRepository == null
           ? null
           : (id) => _dependencies.createRatingController(id)!,
+      createHistoryController: _dependencies.programmingRepository == null
+          ? null
+          : (id) => _dependencies.createHistoryController(id)!,
       showMapTiles: _dependencies.useMapTiles,
     );
 

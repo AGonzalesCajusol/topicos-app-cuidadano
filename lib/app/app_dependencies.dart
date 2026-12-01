@@ -14,6 +14,7 @@ import '../features/programming/application/programming_controller.dart';
 import '../features/programming/application/programming_detail_controller.dart';
 import '../features/tracking/application/tracking_controller.dart';
 import '../features/rating/application/rating_controller.dart';
+import '../features/history/application/history_controller.dart';
 import '../features/programming/data/repositories/programming_repository.dart';
 
 class AppDependencies {
@@ -79,6 +80,18 @@ class AppDependencies {
       repository: zoneRepository,
       locationService: locationService,
     );
+  }
+
+  HistoryController? createHistoryController(int? programmingId) {
+    if (_disposed) {
+      throw StateError('Dependencias no disponibles.');
+    }
+
+    final repository = programmingRepository;
+
+    if (repository == null) return null;
+
+    return HistoryController(auth, repository, programmingId);
   }
 
   RatingController? createRatingController(int programmingId) {
