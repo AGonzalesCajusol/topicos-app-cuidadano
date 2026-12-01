@@ -12,6 +12,7 @@ import '../features/zone/data/services/citizen_location_service.dart';
 
 import '../features/programming/application/programming_controller.dart';
 import '../features/programming/application/programming_detail_controller.dart';
+import '../features/tracking/application/tracking_controller.dart';
 import '../features/programming/data/repositories/programming_repository.dart';
 
 class AppDependencies {
@@ -77,6 +78,18 @@ class AppDependencies {
       repository: zoneRepository,
       locationService: locationService,
     );
+  }
+
+  TrackingController? createTrackingController(int programmingId) {
+    if (_disposed) {
+      throw StateError('Dependencias no disponibles.');
+    }
+
+    final repository = programmingRepository;
+
+    if (repository == null) return null;
+
+    return TrackingController(auth, repository, programmingId);
   }
 
   ProgrammingDetailController? createProgrammingDetailController(

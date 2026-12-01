@@ -66,11 +66,11 @@ class ProgrammingDetailModel {
       programming: ProgrammingModel.fromJson(data),
       driver: (driver as String?)?.trim(),
       helpers: List.unmodifiable(helpers),
-      perimeter: List.unmodifiable(_parsePerimeter(data['perimeter'])),
+      perimeter: List.unmodifiable(parsePerimeter(data['perimeter'])),
     );
   }
 
-  static List<LatLng> _parsePerimeter(Object? value) {
+  static List<LatLng> parsePerimeter(Object? value) {
     if (value is! Map<String, dynamic> || value['type'] != 'Polygon') {
       return const [];
     }

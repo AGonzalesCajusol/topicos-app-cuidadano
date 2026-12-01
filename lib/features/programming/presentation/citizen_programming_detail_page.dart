@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/navigation/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_design.dart';
 import '../../zone/presentation/widgets/zone_map.dart';
@@ -223,6 +224,23 @@ class _DetailContent extends StatelessWidget {
         const SizedBox(height: 20),
 
         ProgrammingCard(programming: item),
+
+        if (!detail.isFinished) ...[
+          const SizedBox(height: 14),
+
+          FilledButton.icon(
+            key: const ValueKey('open-programming-tracking'),
+            onPressed: () {
+              Navigator.of(context)
+                  .pushNamed(AppRoutes.tracking, arguments: item.id);
+            },
+            icon: const Icon(Icons.map_outlined),
+            label: const Text('Ver seguimiento'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+            ),
+          ),
+        ],
 
         const SizedBox(height: 26),
         const _SectionTitle('Equipo de recolección'),

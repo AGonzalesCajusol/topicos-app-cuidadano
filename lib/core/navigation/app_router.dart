@@ -17,6 +17,9 @@ import '../../features/programming/presentation/programming_detail_page.dart';
 import '../../features/programming/presentation/citizen_programming_detail_page.dart';
 import '../../features/programming/application/programming_detail_controller.dart';
 import '../../features/tracking/presentation/tracking_page.dart';
+import '../../features/tracking/presentation/citizen_tracking_page.dart';
+import '../../features/tracking/application/tracking_controller.dart';
+import '../../features/zone/data/services/citizen_location_service.dart';
 import '../../features/rating/presentation/rating_page.dart';
 import '../../features/history/presentation/history_list_page.dart';
 import '../../features/history/presentation/history_detail_page.dart';
@@ -33,6 +36,8 @@ abstract final class AppRouter {
   static Map<String, WidgetBuilder> buildRoutes({
     ZoneController Function()? createZoneController,
     bool showMapTiles = false,
+    TrackingController Function(int)? createTrackingController,
+    CitizenLocationService? trackingLocationService,
     ProgrammingController Function()? createProgrammingController,
     ProgrammingDetailController Function(int)?
     createProgrammingDetailController,
@@ -112,7 +117,27 @@ abstract final class AppRouter {
       );
     },
 
-    AppRoutes.tracking: (context) => const TrackingPage(),
+    AppRoutes.tracking: (context) {
+      if (createTrackingController == null) {
+        return const TrackingPage();
+      }
+
+      final argument = ModalRoute.of(context)?.settings.arguments;
+
+      if (argument is! int || argument <= 0) {
+        return Scaffold(
+          appBar: AppBar(title: const Text('Seguimiento')),
+          body: const Center(child: Text('Programación no válida.')),
+        );
+      }
+
+      return CitizenTrackingPage(
+        programmingId: argument,
+        createController: createTrackingController,
+        locationService: trackingLocationService,
+        showTiles: showMapTiles,
+      );
+    },
 
     AppRoutes.historyDetail: (context) => HistoryDetailPage(
       actions: [

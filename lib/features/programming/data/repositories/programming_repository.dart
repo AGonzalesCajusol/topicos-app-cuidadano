@@ -3,8 +3,14 @@ import '../../../../core/network/api_exception.dart';
 
 import '../models/programming_models.dart';
 import '../models/programming_detail_model.dart';
+import '../../../tracking/data/models/tracking_models.dart';
 
 abstract interface class ProgrammingRepository {
+  Future<TrackingModel> tracking({
+    required String token,
+    required int programmingId,
+  });
+
   Future<ProgrammingDetailModel> detail({
     required String token,
     required int programmingId,
@@ -23,6 +29,33 @@ class LaravelProgrammingRepository implements ProgrammingRepository {
   LaravelProgrammingRepository(this._apiClient);
 
   final ApiClient _apiClient;
+
+  @override
+  Future<TrackingModel> tracking({
+    required String token,
+    required int programmingId,
+  }) async {
+    if (programmingId <= 0) {
+      throw ArgumentError.value(
+        programmingId,
+        'programmingId',
+        'El identificador debe ser positivo.',
+      );
+    }
+
+    final json = await _apiClient.get(
+      'programaciones/$programmingId/seguimiento',
+      token: token,
+    );
+
+    final result = TrackingModel.fromJson(json);
+
+    if (result.programmingId != programmingId) {
+      invalidProgrammingResponse();
+    }
+
+    return result;
+  }
 
   @override
   Future<ProgrammingDetailModel> detail({
