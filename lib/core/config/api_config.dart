@@ -1,55 +1,40 @@
-class ApiConfig {
-  const ApiConfig({required this.baseUrl, this.apiPrefix = '/api/v1/ciudadano', this.allowInsecureHttp = false});
+import 'package:flutter/foundation.dart';
 
-  const ApiConfig.fromEnvironment()
-      : this(
-          baseUrl: const String.fromEnvironment('API_BASE_URL', defaultValue: ''),
-          allowInsecureHttp: const bool.fromEnvironment('ALLOW_INSECURE_API', defaultValue: false),
-        );
+abstract final class ApiConfig {
+  static const _configuredUrl = String.fromEnvironment('API_BASE_URL');
 
-  static const current = ApiConfig.fromEnvironment();
+  static const _developmentUrl = 'http://10.0.2.2:8000/api/v1/ciudadano';
 
-  final String baseUrl;
-  final String apiPrefix;
-  final bool allowInsecureHttp;
+  static const timeout = Duration(seconds: 20);
 
-  bool get isConfigured => baseUrl.trim().isNotEmpty;
-
-  String? validationError({required bool release}) {
-    final value = baseUrl.trim();
-    if (value.isEmpty) return 'API_BASE_URL es obligatorio.';
+  static Uri get baseUri {
+    final value = _configuredUrl.isNotEmpty
+        ? _configuredUrl
+        : kDebugMode
+        ? _developmentUrl
+        : '';
 
     final uri = Uri.tryParse(value);
-    if (uri == null || !uri.isAbsolute || uri.host.isEmpty || (uri.scheme != 'http' && uri.scheme != 'https')) {
-      return 'API_BASE_URL debe ser una URL absoluta válida.';
+
+    if (uri == null ||
+        !uri.hasAuthority ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasQuery ||
+        uri.hasFragment ||
+        (uri.scheme != 'https' && !(kDebugMode && uri.scheme == 'http'))) {
+      throw StateError('La URL de la API no es válida.');
     }
-    if (uri.userInfo.isNotEmpty || uri.query.isNotEmpty || uri.fragment.isNotEmpty) {
-      return 'API_BASE_URL no puede incluir credenciales, consulta ni fragmento.';
-    }
-    if (release && uri.scheme != 'https') return 'En release, API_BASE_URL debe utilizar HTTPS.';
-    if (!release && uri.scheme == 'http' && !allowInsecureHttp) {
-      return 'HTTP solo está permitido en debug con ALLOW_INSECURE_API=true.';
-    }
-    return null;
+
+    return uri;
   }
 
-  Uri buildUri(String endpoint, {Map<String, dynamic>? queryParameters}) {
-    final root = _apiRoot;
-    final normalizedEndpoint = endpoint.startsWith('/') ? endpoint : '/$endpoint';
-    final uri = Uri.parse('$root$normalizedEndpoint');
-    if (queryParameters == null || queryParameters.isEmpty) return uri;
-
-    return uri.replace(
-      queryParameters: queryParameters.map(
-        (key, value) => MapEntry(key, value?.toString()),
-      ),
-    );
-  }
-
-  String get _apiRoot {
-    final normalizedBase = baseUrl.trim().replaceFirst(RegExp(r'/+$'), '');
-    final normalizedPrefix = '/${apiPrefix.replaceAll(RegExp(r'^/+|/+$'), '')}';
-    if (normalizedBase.endsWith(normalizedPrefix)) return normalizedBase;
-    return '$normalizedBase$normalizedPrefix';
-  }
+  static const register = 'register';
+  static const login = 'login';
+  static const profile = 'perfil';
+  static const logout = 'logout';
+  static const zones = 'zonas';
+  static const currentZone = 'zona';
+  static const detectZone = 'zonas/detectar';
+  static const confirmZone = 'zonas/confirmar';
 }

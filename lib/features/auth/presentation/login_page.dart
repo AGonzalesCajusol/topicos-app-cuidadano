@@ -1,18 +1,23 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../core/errors/api_exception.dart';
-import '../../../core/theme/app_tokens.dart';
-import '../../../core/widgets/app_button.dart';
-import '../../../core/widgets/app_card.dart';
-import '../../../core/widgets/app_header.dart';
-import '../../../core/widgets/app_text_field.dart';
-import '../services/citizen_auth_service.dart';
+import '../../../core/navigation/auth_navigation.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_design.dart';
+import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/app_placeholder_page.dart';
+import '../../../shared/widgets/app_text_field.dart';
+
+import '../application/auth_controller.dart';
+import 'auth_scope.dart';
+import 'validators/auth_validators.dart';
+import 'widgets/auth_error_banner.dart';
+import 'widgets/auth_intro.dart';
+import 'widgets/auth_password_field.dart';
+import 'widgets/auth_scaffold.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({required this.authService, super.key});
-
-  final CitizenAuthService authService;
+  const LoginPage({super.key});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -20,118 +25,186 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  bool _isLoading = false;
-  String? _message;
-  Map<String, String> _fieldErrors = {};
+
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+
+  bool _submitted = false;
 
   @override
   void dispose() {
-    _emailController.dispose();
-    _passwordController.dispose();
+    _email.dispose();
+    _password.dispose();
+
     super.dispose();
+  }
+
+  String? _fieldError(AuthController auth, String field) {
+    if (!_submitted) {
+      return null;
+    }
+
+    final errors = auth.validationErrors[field];
+
+    if (errors == null || errors.isEmpty) {
+      return null;
+    }
+
+    return errors.first;
+  }
+
+  void _clearError(String value) {
+    AuthScope.read(context).clearError();
+  }
+
+  Future<void> _submit() async {
+    final auth = AuthScope.read(context);
+
+    if (auth.isBusy || auth.status != AuthStatus.unauthenticated) {
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
+
+    setState(() {
+      _submitted = true;
+    });
+
+    await auth.login(email: _email.text, password: _password.text);
+
+    if (!mounted) {
+      return;
+    }
+
+    AuthNavigation.finishSignIn(context, auth);
+  }
+
+  void _openRegister() {
+    final auth = AuthScope.read(context);
+
+    if (auth.isBusy) {
+      return;
+    }
+
+    auth.clearError();
+
+    Navigator.of(context).pushNamed('/register');
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: AppCard(
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const AppHeader(title: 'Bienvenido', subtitle: 'Ingresa a TOPICOS Ciudadano'),
-                      const SizedBox(height: AppSpacing.lg),
-                      if (_message != null) _Message(message: _message!),
-                      AppTextField(
-                        controller: _emailController,
-                        label: 'Correo electrónico',
-                        keyboardType: TextInputType.emailAddress,
-                        prefixIcon: Icons.email_outlined,
-                        errorText: _fieldErrors['email'],
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) return 'Ingresa tu correo';
-                          if (!value.contains('@')) return 'Ingresa un correo válido';
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      AppTextField(
-                        controller: _passwordController,
-                        label: 'Contraseña',
-                        prefixIcon: Icons.lock_outline,
-                        obscureText: true,
-                        errorText: _fieldErrors['password'],
-                        validator: (value) => value == null || value.isEmpty ? 'Ingresa tu contraseña' : null,
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      AppButton.primary(label: 'Iniciar sesión', onPressed: _isLoading ? null : _submit, isLoading: _isLoading),
-                      const SizedBox(height: AppSpacing.sm),
-                      Center(
-                        child: TextButton(
-                          onPressed: _isLoading ? null : () => context.go('/auth/register'),
-                          child: const Text('Crear una cuenta'),
-                        ),
-                      ),
-                    ],
+    final auth = AuthScope.watch(context);
+
+    final isBusy = auth.isBusy;
+
+    final error = _submitted ? auth.errorMessage : null;
+
+    return PopScope(
+      canPop: !isBusy,
+      child: AuthScaffold(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const AuthIntro(
+                eyebrow: 'ACCESO CIUDADANO',
+                title: 'Bienvenido de vuelta.',
+                description:
+                    'Ingresa para conocer los servicios '
+                    'de recolección de tu ciudad.',
+              ),
+
+              const SizedBox(height: AppDesign.spaceXl),
+
+              if (error != null) ...[
+                AuthErrorBanner(message: error, onDismiss: auth.clearError),
+                const SizedBox(height: AppDesign.spaceLg),
+              ],
+
+              AppTextField(
+                label: 'Correo electrónico',
+                hint: 'nombre@ejemplo.com',
+                controller: _email,
+                prefixIcon: LucideIcons.mail,
+                keyboardType: TextInputType.emailAddress,
+                validator: AuthValidators.email,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.email],
+                autocorrect: false,
+                enableSuggestions: false,
+                labelAbove: true,
+                enabled: !isBusy,
+                onChanged: _clearError,
+                forceErrorText: _fieldError(auth, 'email'),
+              ),
+
+              const SizedBox(height: 22),
+
+              AuthPasswordField(
+                controller: _password,
+                validator: AuthValidators.loginPassword,
+                labelAbove: true,
+                enabled: !isBusy,
+                onChanged: _clearError,
+                forceErrorText: _fieldError(auth, 'password'),
+                onFieldSubmitted: (_) => _submit(),
+              ),
+
+              const SizedBox(height: AppDesign.spaceXl),
+
+              AppButton(
+                label: isBusy ? 'Iniciando sesión' : 'Iniciar sesión',
+                isLoading: isBusy,
+                onPressed: isBusy ? null : _submit,
+              ),
+
+              const SizedBox(height: AppDesign.spaceLg),
+
+              const Text(
+                '¿No tienes una cuenta?',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+              ),
+
+              TextButton(
+                onPressed: isBusy ? null : _openRegister,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  textStyle: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
+                child: const Text('Regístrate aquí'),
               ),
-            ),
+
+              const SizedBox(height: AppDesign.spaceLg),
+            ],
           ),
         ),
       ),
     );
   }
-
-  Future<void> _submit() async {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-    setState(() {
-      _isLoading = true;
-      _message = null;
-      _fieldErrors = {};
-    });
-    try {
-      await widget.authService.login(email: _emailController.text.trim(), password: _passwordController.text);
-      if (mounted) context.go('/profile');
-    } on ApiException catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _message = error.message;
-        _fieldErrors = _validationErrors(error);
-      });
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
 }
 
-class _Message extends StatelessWidget {
-  const _Message({required this.message});
+// Componente anterior conservado temporalmente.
+class LoginPlaceholderPage extends StatelessWidget {
+  const LoginPlaceholderPage({super.key, this.actions = const []});
 
-  final String message;
+  final List<Widget> actions;
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        margin: const EdgeInsets.only(bottom: AppSpacing.md),
-        padding: const EdgeInsets.all(AppSpacing.md),
-        decoration: BoxDecoration(color: AppColors.softGreen, borderRadius: BorderRadius.circular(AppRadius.md)),
-        child: Text(message),
-      );
-}
-
-Map<String, String> _validationErrors(ApiException error) {
-  return error.errors.map((key, value) {
-    final message = value is List && value.isNotEmpty ? value.first.toString() : value.toString();
-    return MapEntry(key, message);
-  });
+  Widget build(BuildContext context) {
+    return AppPlaceholderPage(
+      title: 'Iniciar sesión',
+      description: 'Accede a tu cuenta de ciudadano.',
+      icon: Icons.login,
+      actions: actions,
+    );
+  }
 }
