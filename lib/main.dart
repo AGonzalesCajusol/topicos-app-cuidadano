@@ -59,6 +59,9 @@ class _TopicosCiudadanoAppState extends State<TopicosCiudadanoApp> {
           ? null
           : (id) => _dependencies.createTrackingController(id)!,
       trackingLocationService: _dependencies.locationService,
+      createRatingController: _dependencies.programmingRepository == null
+          ? null
+          : (id) => _dependencies.createRatingController(id)!,
       showMapTiles: _dependencies.useMapTiles,
     );
 

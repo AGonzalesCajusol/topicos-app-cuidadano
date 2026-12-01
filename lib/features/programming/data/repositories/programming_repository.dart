@@ -3,9 +3,22 @@ import '../../../../core/network/api_exception.dart';
 
 import '../models/programming_models.dart';
 import '../models/programming_detail_model.dart';
+import '../../../rating/data/models/rating_models.dart';
 import '../../../tracking/data/models/tracking_models.dart';
 
 abstract interface class ProgrammingRepository {
+  Future<RatingModel> getRating({
+    required String token,
+    required int programmingId,
+  });
+
+  Future<RatingModel> submitRating({
+    required String token,
+    required int programmingId,
+    required int stars,
+    String? comment,
+  });
+
   Future<TrackingModel> tracking({
     required String token,
     required int programmingId,
@@ -29,6 +42,66 @@ class LaravelProgrammingRepository implements ProgrammingRepository {
   LaravelProgrammingRepository(this._apiClient);
 
   final ApiClient _apiClient;
+
+  @override
+  Future<RatingModel> getRating({
+    required String token,
+    required int programmingId,
+  }) async {
+    if (programmingId <= 0) {
+      throw ArgumentError.value(programmingId, 'programmingId');
+    }
+
+    final json = await _apiClient.get(
+      'programaciones/$programmingId/calificacion',
+      token: token,
+    );
+
+    final result = RatingModel.fromJson(json);
+
+    if (result.programmingId != programmingId) {
+      invalidProgrammingResponse();
+    }
+
+    return result;
+  }
+
+  @override
+  Future<RatingModel> submitRating({
+    required String token,
+    required int programmingId,
+    required int stars,
+    String? comment,
+  }) async {
+    if (programmingId <= 0 ||
+        stars < 1 ||
+        stars > 5 ||
+        (comment != null && comment.runes.length > 500)) {
+      throw ArgumentError('Calificacion no valida.');
+    }
+
+    final normalized = comment?.trim();
+
+    final json = await _apiClient.post(
+      'programaciones/$programmingId/calificacion',
+      token: token,
+      body: {
+        'stars': stars,
+        'comment': normalized == null || normalized.isEmpty ? null : normalized,
+      },
+    );
+
+    final result = RatingModel.fromJson(json);
+
+    if (result.programmingId != programmingId ||
+        !result.alreadyRated ||
+        result.canRate ||
+        result.rating?.stars != stars) {
+      invalidProgrammingResponse();
+    }
+
+    return result;
+  }
 
   @override
   Future<TrackingModel> tracking({

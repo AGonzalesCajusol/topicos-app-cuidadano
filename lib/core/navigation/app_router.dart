@@ -21,6 +21,8 @@ import '../../features/tracking/presentation/citizen_tracking_page.dart';
 import '../../features/tracking/application/tracking_controller.dart';
 import '../../features/zone/data/services/citizen_location_service.dart';
 import '../../features/rating/presentation/rating_page.dart';
+import '../../features/rating/presentation/citizen_rating_page.dart';
+import '../../features/rating/application/rating_controller.dart';
 import '../../features/history/presentation/history_list_page.dart';
 import '../../features/history/presentation/history_detail_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
@@ -36,6 +38,7 @@ abstract final class AppRouter {
   static Map<String, WidgetBuilder> buildRoutes({
     ZoneController Function()? createZoneController,
     bool showMapTiles = false,
+    RatingController Function(int)? createRatingController,
     TrackingController Function(int)? createTrackingController,
     CitizenLocationService? trackingLocationService,
     ProgrammingController Function()? createProgrammingController,
@@ -150,7 +153,25 @@ abstract final class AppRouter {
       ],
     ),
 
-    AppRoutes.rating: (context) => const RatingPage(),
+    AppRoutes.rating: (context) {
+      if (createRatingController == null) {
+        return const RatingPage();
+      }
+
+      final argument = ModalRoute.of(context)?.settings.arguments;
+
+      if (argument is! int || argument <= 0) {
+        return Scaffold(
+          appBar: AppBar(title: const Text('Calificar servicio')),
+          body: const Center(child: Text('Programación no válida.')),
+        );
+      }
+
+      return CitizenRatingPage(
+        programmingId: argument,
+        createController: createRatingController,
+      );
+    },
   };
 
   static Widget _action(

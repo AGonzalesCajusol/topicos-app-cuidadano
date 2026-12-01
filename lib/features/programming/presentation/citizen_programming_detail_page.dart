@@ -225,6 +225,23 @@ class _DetailContent extends StatelessWidget {
 
         ProgrammingCard(programming: item),
 
+        if (detail.isFinished) ...[
+          const SizedBox(height: 14),
+
+          FilledButton.icon(
+            key: const ValueKey('open-programming-rating'),
+            onPressed: () {
+              Navigator.of(context)
+                  .pushNamed(AppRoutes.rating, arguments: item.id);
+            },
+            icon: const Icon(Icons.star_outline),
+            label: const Text('Calificar servicio'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+            ),
+          ),
+        ],
+
         if (!detail.isFinished) ...[
           const SizedBox(height: 14),
 
