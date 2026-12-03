@@ -9,9 +9,7 @@ abstract final class ApiConfig {
   static const timeout = Duration(seconds: 20);
 
   static Uri get baseUri {
-    final value = _configuredUrl.isNotEmpty
-        ? _configuredUrl
-        : _productionUrl;
+    final value = _configuredUrl.isNotEmpty ? _configuredUrl : _productionUrl;
 
     final uri = Uri.tryParse(value);
 
@@ -36,4 +34,5 @@ abstract final class ApiConfig {
   static const currentZone = 'zona';
   static const detectZone = 'zonas/detectar';
   static const confirmZone = 'zonas/confirmar';
+  static const assignManualZone = 'zonas/asignar-manual';
 }

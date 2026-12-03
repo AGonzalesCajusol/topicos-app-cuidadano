@@ -20,6 +20,12 @@ abstract interface class ZoneRepository {
     required int? expectedZoneId,
     required CitizenLocation location,
   });
+
+  Future<ZoneConfirmationModel> assignZoneManually({
+    required String token,
+    required int zoneId,
+    required int? expectedZoneId,
+  });
 }
 
 class LaravelZoneRepository implements ZoneRepository {
@@ -89,6 +95,30 @@ class LaravelZoneRepository implements ZoneRepository {
     final result = ZoneConfirmationModel.fromJson(json);
 
     if (result.zone.id != zoneId) {
+      invalidZoneResponse();
+    }
+
+    return result;
+  }
+
+  @override
+  Future<ZoneConfirmationModel> assignZoneManually({
+    required String token,
+    required int zoneId,
+    required int? expectedZoneId,
+  }) async {
+    final json = await _apiClient.post(
+      ApiConfig.assignManualZone,
+      token: token,
+      body: {'zone_id': zoneId, 'expected_zone_id': expectedZoneId},
+    );
+
+    final result = ZoneConfirmationModel.fromJson(json);
+
+    if (result.zone.id != zoneId ||
+        (result.status != ZoneConfirmationStatus.unchanged &&
+            (!result.assignment.isManual ||
+                result.assignment.location != null))) {
       invalidZoneResponse();
     }
 
