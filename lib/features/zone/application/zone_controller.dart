@@ -1,9 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/network/api_exception.dart';
-
 import '../../auth/application/auth_controller.dart';
-
 import '../data/models/zone_models.dart';
 import '../data/repositories/zone_repository.dart';
 import '../data/services/citizen_location_service.dart';
@@ -27,6 +25,10 @@ class ZoneController extends ChangeNotifier {
   ZoneDetectionModel? _detection;
   ZoneConfirmationModel? _confirmation;
 
+  List<ZoneModel> _availableZones = const [];
+  ZoneModel? _selectedZone;
+  bool _zonesLoaded = false;
+
   ApiException? _apiError;
   CitizenLocationException? _locationError;
 
@@ -38,8 +40,11 @@ class ZoneController extends ChangeNotifier {
   ZoneDetectionModel? get detection => _detection;
   ZoneConfirmationModel? get confirmation => _confirmation;
 
-  ApiException? get apiError => _apiError;
+  List<ZoneModel> get availableZones => _availableZones;
+  ZoneModel? get selectedZone => _selectedZone;
+  bool get hasLoadedAvailableZones => _zonesLoaded;
 
+  ApiException? get apiError => _apiError;
   CitizenLocationException? get locationError => _locationError;
 
   bool get isBusy => _operation != ZoneOperation.idle;
@@ -51,6 +56,9 @@ class ZoneController extends ChangeNotifier {
       _current != null &&
       _detection?.canConfirm == true &&
       _detection?.zone != null;
+
+  bool get canAssignManually =>
+      !isBusy && _current != null && _selectedZone != null;
 
   String? get errorMessage => _locationError?.message ?? _apiError?.message;
 
@@ -69,6 +77,47 @@ class ZoneController extends ChangeNotifier {
 
       _current = result;
     });
+  }
+
+  Future<void> loadAvailableZones({bool force = false}) async {
+    if (_zonesLoaded && !force) return;
+
+    await _run(ZoneOperation.loading, (session) async {
+      final result = await _auth.runAuthenticated<List<ZoneModel>>(
+        (token) => _repository.availableZones(token: token),
+      );
+
+      if (!_sameSession(session)) return;
+
+      _availableZones = result;
+      _zonesLoaded = true;
+
+      if (_selectedZone != null &&
+          !_availableZones.any((zone) => zone.id == _selectedZone!.id)) {
+        _selectedZone = null;
+      }
+    });
+  }
+
+  void selectZone(int? zoneId) {
+    if (isBusy || _disposed) return;
+
+    ZoneModel? selected;
+
+    if (zoneId != null) {
+      for (final zone in _availableZones) {
+        if (zone.id == zoneId) {
+          selected = zone;
+          break;
+        }
+      }
+    }
+
+    _selectedZone = selected;
+    _apiError = null;
+    _locationError = null;
+
+    notifyListeners();
   }
 
   Future<void> detect() async {
@@ -115,14 +164,46 @@ class ZoneController extends ChangeNotifier {
         if (!_sameSession(session)) return;
 
         _confirmation = result;
-
         _current = CurrentZoneModel.fromConfirmation(result);
-
         _detection = null;
       } catch (_) {
         if (_sameSession(session)) {
-          // The server may already have committed the operation.
-          // Reload before allowing another confirmation.
+          _current = null;
+          _detection = null;
+        }
+
+        rethrow;
+      }
+    });
+  }
+
+  Future<void> assignManually() async {
+    if (!canAssignManually) return;
+
+    final selected = _selectedZone!;
+    final expectedZoneId = _current!.zone?.id;
+
+    await _run(ZoneOperation.confirming, (session) async {
+      _confirmation = null;
+
+      try {
+        final result = await _auth.runAuthenticated<ZoneConfirmationModel>(
+          (token) => _repository.assignZoneManually(
+            token: token,
+            zoneId: selected.id,
+            expectedZoneId: expectedZoneId,
+          ),
+          zoneIdFromResult: (result) => result.zone.id,
+        );
+
+        if (!_sameSession(session)) return;
+
+        _confirmation = result;
+        _current = CurrentZoneModel.fromConfirmation(result);
+        _detection = null;
+        _selectedZone = null;
+      } catch (_) {
+        if (_sameSession(session)) {
           _current = null;
           _detection = null;
         }

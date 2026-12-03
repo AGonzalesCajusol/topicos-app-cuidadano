@@ -137,27 +137,50 @@ class ZoneAssignmentModel {
     required this.zoneId,
     required this.location,
     required this.assignedAt,
+    required this.assignmentMethod,
   });
 
   final int id;
   final int zoneId;
-  final CitizenLocation location;
+  final CitizenLocation? location;
   final DateTime assignedAt;
+  final String assignmentMethod;
+
+  bool get isManual => assignmentMethod == 'manual';
 
   factory ZoneAssignmentModel.fromJson(Object? value) {
     final json = zoneJson(value);
 
-    final location = CitizenLocation(
-      latitude: zoneNumber(json['latitude']),
-      longitude: zoneNumber(json['longitude']),
-      accuracy: zoneNumber(json['accuracy']),
-    );
+    final rawMethod = json['assignment_method'] ?? 'gps';
+
+    if (rawMethod is! String || (rawMethod != 'gps' && rawMethod != 'manual')) {
+      invalidZoneResponse();
+    }
+
+    final method = rawMethod;
+    final latitude = json['latitude'];
+    final longitude = json['longitude'];
+    final accuracy = json['accuracy'];
+
+    CitizenLocation? location;
+
+    if (method == 'gps') {
+      location = CitizenLocation(
+        latitude: zoneNumber(latitude),
+        longitude: zoneNumber(longitude),
+        accuracy: zoneNumber(accuracy),
+      );
+
+      if (!location.hasValidCoordinates || !location.hasValidAccuracy) {
+        invalidZoneResponse();
+      }
+    } else if (latitude != null || longitude != null || accuracy != null) {
+      invalidZoneResponse();
+    }
 
     final assignedAt = DateTime.tryParse(zoneString(json['assigned_at']));
 
-    if (assignedAt == null ||
-        !location.hasValidCoordinates ||
-        !location.hasValidAccuracy) {
+    if (assignedAt == null) {
       invalidZoneResponse();
     }
 
@@ -166,6 +189,7 @@ class ZoneAssignmentModel {
       zoneId: zoneInteger(json['zone_id']),
       location: location,
       assignedAt: assignedAt,
+      assignmentMethod: method,
     );
   }
 }

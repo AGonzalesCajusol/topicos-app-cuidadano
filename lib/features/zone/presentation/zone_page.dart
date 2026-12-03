@@ -35,6 +35,7 @@ class _ZonePageState extends State<ZonePage> {
   ZoneController? _controller;
 
   bool _dialogOpen = false;
+  bool _showManualSelection = false;
 
   @override
   void initState() {
@@ -113,6 +114,81 @@ class _ZonePageState extends State<ZonePage> {
     final confirmation = controller.confirmation;
 
     if (confirmation != null && widget.allowBack) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(confirmation.message)));
+    }
+  }
+
+  Future<void> _openManualSelection(ZoneController controller) async {
+    if (controller.isBusy || _dialogOpen || controller.current == null) {
+      return;
+    }
+
+    controller.selectZone(null);
+
+    setState(() => _showManualSelection = true);
+
+    await controller.loadAvailableZones();
+  }
+
+  Future<void> _confirmManualZone(ZoneController controller) async {
+    if (!controller.canAssignManually || _dialogOpen) return;
+
+    final previousZone = controller.current?.zone;
+    final selectedZone = controller.selectedZone;
+
+    if (selectedZone == null) return;
+
+    if (previousZone != null && previousZone.id != selectedZone.id) {
+      _dialogOpen = true;
+      bool? accepted;
+
+      try {
+        accepted = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            icon: const Icon(
+              Icons.location_on_outlined,
+              color: AppColors.primary,
+              size: 36,
+            ),
+            title: const Text('Cambiar tu zona'),
+            content: Text(
+              'Tu zona actual es ${previousZone.name}.\n\n'
+              'Se actualizara a ${selectedZone.name}. '
+              'Tus proximas programaciones corresponderan '
+              'a la nueva zona.',
+            ),
+            actions: [
+              OutlinedButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancelar'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Confirmar cambio'),
+              ),
+            ],
+          ),
+        );
+      } finally {
+        _dialogOpen = false;
+      }
+
+      if (!mounted || accepted != true) return;
+    }
+
+    await controller.assignManually();
+
+    if (!mounted) return;
+
+    final confirmation = controller.confirmation;
+
+    if (confirmation == null) return;
+
+    setState(() => _showManualSelection = false);
+
+    if (widget.allowBack) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(confirmation.message)));
     }
@@ -266,7 +342,10 @@ class _ZonePageState extends State<ZonePage> {
   List<Widget> _buildContent(ZoneController controller) {
     if (controller.isBusy) {
       final message = switch (controller.operation) {
-        ZoneOperation.loading => 'Consultando tu zona...',
+        ZoneOperation.loading =>
+          _showManualSelection
+              ? 'Cargando zonas disponibles...'
+              : 'Consultando tu zona...',
         ZoneOperation.detecting => 'Obteniendo tu ubicación...',
         ZoneOperation.confirming => 'Confirmando tu zona...',
         ZoneOperation.idle => 'Cargando...',
@@ -302,6 +381,10 @@ class _ZonePageState extends State<ZonePage> {
 
     final detection = controller.detection;
     final current = controller.current;
+
+    if (_showManualSelection) {
+      return _buildManualSelection(controller);
+    }
 
     if (current == null) {
       return [
@@ -363,6 +446,12 @@ class _ZonePageState extends State<ZonePage> {
         OutlinedButton(
           onPressed: controller.canDetect ? controller.detect : null,
           child: const Text('Cambiar mi zona'),
+        ),
+        const SizedBox(height: 12),
+
+        OutlinedButton(
+          onPressed: () => _openManualSelection(controller),
+          child: const Text('Cambiar zona manualmente'),
         ),
       ];
     }
@@ -427,6 +516,12 @@ class _ZonePageState extends State<ZonePage> {
       FilledButton(
         onPressed: controller.canDetect ? controller.detect : null,
         child: const Text('Detectar mi ubicación'),
+      ),
+      const SizedBox(height: 12),
+
+      OutlinedButton(
+        onPressed: () => _openManualSelection(controller),
+        child: const Text('Seleccionar zona manualmente'),
       ),
     ];
   }
@@ -508,11 +603,126 @@ class _ZonePageState extends State<ZonePage> {
         onPressed: controller.detect,
         child: const Text('Actualizar ubicación'),
       ),
+      const SizedBox(height: 12),
+
+      OutlinedButton(
+        onPressed: () => _openManualSelection(controller),
+        child: const Text('Elegir zona manualmente'),
+      ),
 
       const SizedBox(height: 8),
 
       TextButton(
         onPressed: controller.discardDetection,
+        child: const Text('Cancelar'),
+      ),
+    ];
+  }
+
+  List<Widget> _buildManualSelection(ZoneController controller) {
+    final zones = controller.availableZones;
+    final selected = controller.selectedZone;
+
+    if (zones.isEmpty) {
+      return [
+        ZoneInformationCard(
+          label: 'SELECCION MANUAL',
+          title: controller.hasLoadedAvailableZones
+              ? 'No hay zonas disponibles'
+              : 'No se pudieron cargar las zonas',
+          description: 'Puedes volver a consultar las zonas disponibles.',
+          icon: Icons.map_outlined,
+        ),
+
+        const SizedBox(height: 16),
+
+        OutlinedButton(
+          onPressed: controller.isBusy
+              ? null
+              : () => controller.loadAvailableZones(force: true),
+          child: const Text('Volver a cargar zonas'),
+        ),
+
+        TextButton(
+          onPressed: controller.isBusy
+              ? null
+              : () {
+                  controller.selectZone(null);
+                  setState(() => _showManualSelection = false);
+                },
+          child: const Text('Cancelar'),
+        ),
+      ];
+    }
+
+    return [
+      const ZoneInformationCard(
+        label: 'SELECCION MANUAL',
+        title: 'Elige tu zona de residencia',
+        description:
+            'No necesitas estar fisicamente dentro de la zona. '
+            'Selecciona el sector donde resides.',
+        icon: Icons.map_outlined,
+      ),
+
+      const SizedBox(height: 16),
+
+      for (final zone in zones)
+        Card(
+          margin: const EdgeInsets.only(bottom: 8),
+          child: RadioListTile<int>(
+            value: zone.id,
+            groupValue: selected?.id,
+            onChanged: controller.isBusy ? null : controller.selectZone,
+            activeColor: AppColors.primary,
+            title: Text(
+              zone.name,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            subtitle: zone.description?.trim().isNotEmpty == true
+                ? Text(zone.description!)
+                : null,
+          ),
+        ),
+
+      if (selected != null) ...[
+        const SizedBox(height: 16),
+
+        ZoneMap(
+          zones: [selected],
+          selectedZoneId: selected.id,
+          showTiles: widget.showTiles,
+        ),
+
+        const SizedBox(height: 12),
+
+        ZoneInformationCard(
+          label: 'ZONA SELECCIONADA',
+          title: selected.name,
+          description:
+              selected.description ?? 'Zona seleccionada para tu residencia.',
+          icon: Icons.check_circle_outline,
+        ),
+      ],
+
+      const SizedBox(height: 24),
+
+      FilledButton(
+        onPressed: controller.canAssignManually
+            ? () => _confirmManualZone(controller)
+            : null,
+        child: const Text('Confirmar mi zona'),
+      ),
+
+      const SizedBox(height: 12),
+
+      OutlinedButton(
+        onPressed: controller.isBusy
+            ? null
+            : () {
+                controller.selectZone(null);
+                setState(() => _showManualSelection = false);
+              },
         child: const Text('Cancelar'),
       ),
     ];
