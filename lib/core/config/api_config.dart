@@ -3,16 +3,15 @@ import 'package:flutter/foundation.dart';
 abstract final class ApiConfig {
   static const _configuredUrl = String.fromEnvironment('API_BASE_URL');
 
-  static const _developmentUrl = 'http://10.0.2.2:8000/api/v1/ciudadano';
+  static const _productionUrl =
+      'https://project-topicos-1.onrender.com/api/v1/ciudadano';
 
   static const timeout = Duration(seconds: 20);
 
   static Uri get baseUri {
     final value = _configuredUrl.isNotEmpty
         ? _configuredUrl
-        : kDebugMode
-        ? _developmentUrl
-        : '';
+        : _productionUrl;
 
     final uri = Uri.tryParse(value);
 
