@@ -94,7 +94,7 @@ class ProgrammingCard extends StatelessWidget {
               _InformationRow(
                 icon: Icons.calendar_today_outlined,
                 title: 'Fecha de recolección',
-                value: '\${programmingDateLabel(programming.date)}, \${programming.date.year}',
+                value: '${programmingDateLabel(programming.date)}, ${programming.date.year}',
               ),
               const SizedBox(height: 14),
               const Divider(height: 28),
