@@ -12,6 +12,7 @@ abstract final class AuthRoutePolicy {
     AppRoutes.programmingDetail,
     AppRoutes.tracking,
     AppRoutes.rating,
+    AppRoutes.history,
     AppRoutes.historyDetail,
   };
 
