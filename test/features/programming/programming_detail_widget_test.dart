@@ -209,7 +209,7 @@ void main() {
   Future<void> tapActivityTab(WidgetTester tester) async {
     final tab = find.descendant(
       of: find.byType(NavigationBar),
-      matching: find.text('Historial'),
+      matching: find.text('Servicios'),
     );
 
     await tester.tap(tab);
@@ -267,15 +267,41 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('history opens upcoming schedules directly', (tester) async {
+  testWidgets('services opens upcoming by default and offers completed routes', (
+    tester,
+  ) async {
     await openApp(tester);
     await tapActivityTab(tester);
-    await tapText(tester, 'Ver próximas programaciones');
 
-    expect(find.text('Programaciones'), findsOneWidget);
+    expect(find.text('Servicios'), findsOneWidget);
     expect(find.text('Próximos servicios'), findsOneWidget);
-    expect(find.text('Este mes y el siguiente · 2 servicios pendientes'), findsOneWidget);
+    expect(
+      find.text('Este mes y el siguiente · 2 servicios pendientes'),
+      findsOneWidget,
+    );
     expect(find.text('Programación de mañana'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('services-filter-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('¿Qué servicios deseas consultar?'), findsOneWidget);
+    expect(find.text('Próximas programaciones'), findsOneWidget);
+    expect(find.text('Recorridos realizados'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('services-filter-history')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recorridos realizados'), findsOneWidget);
+    expect(find.text('Tus recorridos'), findsOneWidget);
+    expect(find.byKey(const ValueKey('history-filter-button')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('history-filter-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Filtrar recorridos'), findsOneWidget);
+    expect(find.text('Este mes'), findsOneWidget);
+    expect(find.text('Elegir un día'), findsOneWidget);
+    expect(find.text('Elegir un rango de fechas'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -286,7 +312,7 @@ void main() {
     await openApp(tester);
 
     await tapActivityTab(tester);
-    await tapText(tester, 'Programaciones');
+    await tapText(tester, 'Calendario');
 
     final next = find.byTooltip('Mes siguiente');
 
@@ -319,7 +345,6 @@ void main() {
   ) async {
     await openApp(tester);
     await tapActivityTab(tester);
-    await tapText(tester, 'Programaciones');
     await tapText(tester, 'Mañana');
 
     expect(find.text('Programación de mañana'), findsOneWidget);
