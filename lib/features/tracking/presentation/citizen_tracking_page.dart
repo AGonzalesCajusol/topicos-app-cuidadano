@@ -372,6 +372,8 @@ class _CitizenTrackingPageState extends State<CitizenTrackingPage>
             ),
             _legend(Icons.my_location, const Color(0xFF2563EB), 'Mi ubicación'),
             _legend(Icons.route, AppColors.primary, 'Trayectoria'),
+            if (tracking.route.length > 1)
+              _legend(Icons.flag_rounded, const Color(0xFF15803D), 'Inicio'),
           ],
         ),
 
