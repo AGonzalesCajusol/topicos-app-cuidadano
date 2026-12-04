@@ -142,7 +142,8 @@ void main() {
   ) async {
     await openApp(tester);
 
-    await tapText(tester, 'Mis programaciones');
+    await tapText(tester, 'Actividad');
+    await tapText(tester, 'Programaciones');
 
     final next = find.byTooltip('Mes siguiente');
 
@@ -174,7 +175,8 @@ void main() {
     tester,
   ) async {
     await openApp(tester);
-    await tapText(tester, 'Mis programaciones');
+    await tapText(tester, 'Actividad');
+    await tapText(tester, 'Programaciones');
     await tapText(tester, 'Mañana');
 
     expect(find.text('Programación de mañana'), findsOneWidget);
