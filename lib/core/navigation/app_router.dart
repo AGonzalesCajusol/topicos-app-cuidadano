@@ -356,6 +356,22 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
               ],
             ),
 
+      widget.createHistoryController != null
+          ? CitizenHistoryTab(
+              createController: widget.createHistoryController!,
+              active: _selectedIndex == 2,
+            )
+          : HistoryListPage(
+              actions: [
+                AppRouter._action(
+                  context,
+                  label: 'Ver detalle del recorrido',
+                  route: AppRoutes.historyDetail,
+                  icon: Icons.receipt_long_outlined,
+                ),
+              ],
+            ),
+
       const SessionProfilePage(),
     ];
 
@@ -383,6 +399,11 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
               icon: Icon(Icons.calendar_month_outlined),
               selectedIcon: Icon(Icons.calendar_month_rounded),
               label: 'Servicios',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.history_outlined),
+              selectedIcon: Icon(Icons.history_rounded),
+              label: 'Historial',
             ),
             NavigationDestination(
               icon: Icon(Icons.person_outline),
