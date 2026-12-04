@@ -348,6 +348,43 @@ void main() {
     expect(controller.selectedItems.single.id, 11);
   });
 
+  test('controller loads tomorrow even when it is in the next month', () async {
+    final deps = dependencies();
+
+    addTearDown(deps.dispose);
+
+    await deps.auth.restoreSession();
+
+    final controller = deps.createProgrammingController()!;
+
+    addTearDown(controller.dispose);
+
+    await controller.loadMonth(null);
+    await controller.loadTomorrow();
+
+    expect(controller.viewMode, ProgrammingViewMode.tomorrow);
+    expect(controller.selectedDate, DateTime.utc(2026, 12, 1));
+    expect(controller.selectedItems.single.id, 12);
+  });
+
+  test('controller combines current and next month for upcoming services', () async {
+    final deps = dependencies();
+
+    addTearDown(deps.dispose);
+
+    await deps.auth.restoreSession();
+
+    final controller = deps.createProgrammingController()!;
+
+    addTearDown(controller.dispose);
+
+    await controller.loadUpcoming();
+
+    expect(controller.viewMode, ProgrammingViewMode.upcoming);
+    expect(controller.upcomingItems.map((item) => item.id), [11, 12, 13]);
+    expect(scenario.requests.length, 2);
+  });
+
   test('controller clears old data when zone changes', () async {
     final deps = dependencies();
 
