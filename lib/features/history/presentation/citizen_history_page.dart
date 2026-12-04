@@ -305,7 +305,7 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Filtrar recorridos',
+                            'Consultar recorridos por fecha',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w800,
@@ -313,7 +313,7 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                           ),
                           SizedBox(height: 3),
                           Text(
-                            'Elige el periodo que deseas consultar.',
+                            'Selecciona un día para ver los servicios que finalizaron en esa fecha.',
                             style: TextStyle(
                               color: AppColors.textSecondary,
                               fontSize: 12,
@@ -367,7 +367,7 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                           )
                       : null,
                   icon: const Icon(Icons.event_rounded),
-                  label: const Text('Elegir un día'),
+                  label: const Text('Seleccionar día y ver recorridos'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: accent,
                     backgroundColor: accentSoft.withValues(alpha: 0.45),
@@ -401,7 +401,7 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'El historial solo muestra servicios que ya finalizaron.',
+                  'Solo aparecerán los recorridos que realmente se hayan finalizado en la fecha elegida.',
                   style: TextStyle(
                     color: isDark ? Colors.white60 : AppColors.textSecondary,
                     fontSize: 12,
@@ -524,7 +524,7 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Tus recorridos',
+                                  'Recorridos finalizados',
                                   style: TextStyle(
                                     fontSize: 17,
                                     fontWeight: FontWeight.w800,
@@ -532,7 +532,7 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                                 ),
                                 SizedBox(height: 3),
                                 Text(
-                                  'Consulta tu historial por periodo.',
+                                  'Elige una fecha para ver qué recorridos se realizaron ese día.',
                                   style: TextStyle(
                                     color: AppColors.textSecondary,
                                     fontSize: 12,
@@ -546,8 +546,8 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                             onPressed: _controller.canRequest
                                 ? _showFilters
                                 : null,
-                            icon: const Icon(Icons.tune_rounded, size: 18),
-                            label: const Text('Filtrar'),
+                            icon: const Icon(Icons.calendar_month_rounded, size: 18),
+                            label: const Text('Elegir fecha'),
                             style: FilledButton.styleFrom(
                               backgroundColor: const Color(0xFFDCFCE7),
                               foregroundColor: const Color(0xFF166534),
