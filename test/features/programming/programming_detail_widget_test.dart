@@ -281,7 +281,7 @@ void main() {
     );
     expect(find.text('Programación de mañana'), findsNothing);
 
-    expect(find.byTooltip('Abrir filtros de servicios'), findsOneWidget);
+    expect(find.byTooltip('Elegir qué consultar'), findsOneWidget);
     expect(find.text('Mañana'), findsNothing);
     expect(find.text('Próximas'), findsNothing);
     expect(find.text('Calendario'), findsNothing);
