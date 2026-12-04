@@ -346,7 +346,9 @@ void main() {
     final to = DateTime.parse(query['to']!);
 
     expect(to.difference(from).inDays, 29);
-    expect(to.isAfter(DateTime.now().toUtc().subtract(const Duration(hours: 5))), isFalse);
+    final limaNow = DateTime.now().toUtc().subtract(const Duration(hours: 5));
+    final expectedToday = '${limaNow.year}-${limaNow.month.toString().padLeft(2, '0')}-${limaNow.day.toString().padLeft(2, '0')}';
+    expect(query['to'], expectedToday);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
