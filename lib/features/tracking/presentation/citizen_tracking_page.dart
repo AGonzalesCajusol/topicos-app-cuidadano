@@ -483,7 +483,7 @@ class _CitizenTrackingPageState extends State<CitizenTrackingPage>
                     Expanded(
                       child: Text(
                         _controller.isPolling
-                            ? 'Actualización automática cada 15 segundos'
+                            ? 'Actualización automática cada 5 segundos'
                             : 'Actualización manual',
                         style: const TextStyle(
                           color: AppColors.textSecondary,
