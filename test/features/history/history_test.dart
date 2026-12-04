@@ -337,6 +337,7 @@ void main() {
     expect(find.text('Últimos 30 días'), findsOneWidget);
     expect(find.text('Elegir fechas'), findsOneWidget);
     expect(find.text('¿Buscas una próxima recolección?'), findsOneWidget);
+    expect(find.text('Ver próximas programaciones'), findsOneWidget);
 
     await tester.tap(find.text('Últimos 30 días'));
     await tester.pumpAndSettle();
