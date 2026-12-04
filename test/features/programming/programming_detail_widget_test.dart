@@ -177,7 +177,7 @@ void main() {
   Future<void> tapActivityTab(WidgetTester tester) async {
     final tab = find.descendant(
       of: find.byType(NavigationBar),
-      matching: find.text('Actividad'),
+      matching: find.text('Historial'),
     );
 
     await tester.tap(tab);
