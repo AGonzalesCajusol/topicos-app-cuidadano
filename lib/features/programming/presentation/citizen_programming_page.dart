@@ -200,7 +200,6 @@ class CitizenProgrammingPage extends StatelessWidget {
           backgroundColor: AppColors.background,
           appBar: AppBar(
             title: Text(showUpcomingInitially ? 'Servicios' : 'Programaciones'),
-            actions: const [],
           ),
           body: SafeArea(
             top: false,
@@ -285,7 +284,7 @@ class CitizenProgrammingPage extends StatelessWidget {
 
                         const SizedBox(height: 12),
 
-                                                if (month != null &&
+                        if (month != null &&
                             controller.viewMode ==
                                 ProgrammingViewMode.calendar) ...[
                           const SizedBox(height: 20),
