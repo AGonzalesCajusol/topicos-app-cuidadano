@@ -213,12 +213,6 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                               ),
                             ),
                           ),
-                          TextButton.icon(
-                            onPressed: () => Navigator.of(context)
-                                .pushNamed(AppRoutes.programming),
-                            icon: const Icon(Icons.calendar_month_rounded),
-                            label: const Text('Próximas'),
-                          ),
                           IconButton(
                             tooltip: 'Actualizar historial',
                             onPressed: _controller.canRequest
