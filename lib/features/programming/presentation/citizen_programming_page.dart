@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../../core/navigation/app_routes.dart';
@@ -21,9 +19,6 @@ Future<void> _openServicesFilter(
   required bool isTomorrow,
   required bool isCalendar,
 }) async {
-  const accent = Color(0xFF166534);
-  const accentSoft = Color(0xFFDCFCE7);
-
   final result = await showModalBottomSheet<String>(
     context: context,
     useSafeArea: true,
@@ -67,7 +62,6 @@ Future<void> _openServicesFilter(
             ),
             const SizedBox(height: 16),
             _serviceFilterOption(
-              context: sheetContext,
               key: const ValueKey('services-filter-upcoming'),
               icon: Icons.upcoming_rounded,
               title: 'Próximas programaciones',
@@ -77,7 +71,6 @@ Future<void> _openServicesFilter(
             ),
             const SizedBox(height: 8),
             _serviceFilterOption(
-              context: sheetContext,
               key: const ValueKey('services-filter-tomorrow'),
               icon: Icons.wb_sunny_outlined,
               title: 'Programación de mañana',
@@ -87,7 +80,6 @@ Future<void> _openServicesFilter(
             ),
             const SizedBox(height: 8),
             _serviceFilterOption(
-              context: sheetContext,
               key: const ValueKey('services-filter-calendar'),
               icon: Icons.calendar_month_outlined,
               title: 'Calendario',
@@ -97,7 +89,6 @@ Future<void> _openServicesFilter(
             ),
             const SizedBox(height: 8),
             _serviceFilterOption(
-              context: sheetContext,
               key: const ValueKey('services-filter-history'),
               icon: Icons.history_rounded,
               title: 'Recorridos realizados',
@@ -134,7 +125,6 @@ Future<void> _openServicesFilter(
 }
 
 Widget _serviceFilterOption({
-  required BuildContext context,
   required Key key,
   required IconData icon,
   required String title,
@@ -154,19 +144,15 @@ Widget _serviceFilterOption({
       ),
     ),
     tileColor: selected ? accentSoft : null,
-    leading: const Icon(Icons.circle, color: accent, size: 10),
-    title: Row(
-      children: [
-        Expanded(
-          child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        ),
-        Icon(icon, color: accent),
-      ],
+    leading: Icon(icon, color: accent, size: 23),
+    title: Text(
+      title,
+      style: const TextStyle(fontWeight: FontWeight.w700),
     ),
     subtitle: Text(subtitle),
     trailing: selected
         ? const Icon(Icons.check_circle, color: accent)
-        : null,
+        : const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
     onTap: onTap,
   );
 }
