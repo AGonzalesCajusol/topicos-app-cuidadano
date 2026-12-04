@@ -9,5 +9,6 @@ abstract final class AppRoutes {
   static const programmingDetail = '/programming/detail';
   static const tracking = '/tracking';
   static const rating = '/rating';
+  static const history = '/history';
   static const historyDetail = '/history/detail';
 }
