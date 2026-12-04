@@ -290,9 +290,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('¿Qué servicios deseas consultar?'), findsOneWidget);
-    expect(find.text('Próximas programaciones'), findsOneWidget);
-    expect(find.text('Programación de mañana'), findsOneWidget);
-    expect(find.text('Calendario'), findsOneWidget);
+    expect(find.text('PROGRAMACIONES'), findsOneWidget);
+    expect(find.text('Próximas'), findsOneWidget);
+    expect(find.text('Mañana'), findsOneWidget);
+    expect(find.text('Elegir una fecha'), findsOneWidget);
+    expect(find.text('HISTORIAL'), findsOneWidget);
     expect(find.text('Recorridos realizados'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('services-filter-history')));
