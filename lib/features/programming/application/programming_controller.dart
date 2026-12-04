@@ -257,11 +257,14 @@ class ProgrammingController extends ChangeNotifier {
     switch (_viewMode) {
       case ProgrammingViewMode.upcoming:
         await loadUpcoming();
+        break;
       case ProgrammingViewMode.tomorrow:
         await loadTomorrow();
+        break;
       case ProgrammingViewMode.calendar:
         final current = _month;
         await loadMonth(current, filter: filter);
+        break;
     }
   }
 
