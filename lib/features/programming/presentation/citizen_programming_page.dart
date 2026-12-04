@@ -14,6 +14,120 @@ import 'widgets/programming_card.dart';
 import 'widgets/programming_feedback.dart';
 import 'widgets/programming_view.dart';
 
+Future<void> _openServicesFilter(
+  BuildContext context,
+  ProgrammingController controller, {
+  required bool isUpcoming,
+}) async {
+  const accent = Color(0xFF166534);
+  const accentSoft = Color(0xFFDCFCE7);
+
+  final result = await showModalBottomSheet<String>(
+    context: context,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (sheetContext) {
+      return Container(
+        decoration: BoxDecoration(
+          color: Theme.of(sheetContext).colorScheme.surface,
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(28),
+          ),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 42,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Text(
+              '¿Qué servicios deseas consultar?',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Puedes revisar lo que viene o consultar recorridos finalizados.',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 12,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ListTile(
+              key: const ValueKey('services-filter-upcoming'),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(
+                  color: isUpcoming
+                      ? const Color(0xFF86EFAC)
+                      : AppColors.border,
+                ),
+              ),
+              tileColor: isUpcoming ? accentSoft : null,
+              leading: const Icon(
+                Icons.upcoming_rounded,
+                color: accent,
+              ),
+              title: const Text(
+                'Próximas programaciones',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: const Text('Consulta las próximas fechas de recolección.'),
+              trailing: isUpcoming
+                  ? const Icon(Icons.check_circle, color: accent)
+                  : null,
+              onTap: () => Navigator.of(sheetContext).pop('upcoming'),
+            ),
+            const SizedBox(height: 10),
+            ListTile(
+              key: const ValueKey('services-filter-history'),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: const BorderSide(color: AppColors.border),
+              ),
+              leading: const Icon(
+                Icons.history_rounded,
+                color: accent,
+              ),
+              title: const Text(
+                'Recorridos realizados',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: const Text(
+                'Filtra servicios finalizados por mes, día o fechas.',
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(sheetContext).pop('history'),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+
+  if (!context.mounted || result == null) return;
+
+  if (result == 'history') {
+    await Navigator.of(context).pushNamed(AppRoutes.history);
+    return;
+  }
+
+  if (result == 'upcoming' && !isUpcoming && controller.canRequest) {
+    await controller.loadUpcoming();
+  }
+}
+
 Future<void> _openStatusFilter(
   BuildContext context,
   ProgrammingController controller,
@@ -92,16 +206,19 @@ class CitizenProgrammingPage extends StatelessWidget {
     super.key,
     required this.createController,
     this.showUpcomingInitially = false,
+    this.active = true,
   });
 
   final ProgrammingController Function() createController;
   final bool showUpcomingInitially;
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
     return ProgrammingView(
       createController: createController,
       upcoming: showUpcomingInitially,
+      active: active,
       builder: (context, controller) {
         final result = controller.result;
         final month = controller.month;
@@ -126,7 +243,7 @@ class CitizenProgrammingPage extends StatelessWidget {
         return Scaffold(
           backgroundColor: AppColors.background,
           appBar: AppBar(
-            title: const Text('Programaciones'),
+            title: Text(showUpcomingInitially ? 'Servicios' : 'Programaciones'),
             actions: [
               IconButton(
                 tooltip: 'Actualizar programaciones',
@@ -179,6 +296,33 @@ class CitizenProgrammingPage extends StatelessWidget {
                         ),
                         const SizedBox(height: 20),
 
+                        FilledButton.tonalIcon(
+                          key: const ValueKey('services-filter-button'),
+                          onPressed: controller.canRequest
+                              ? () => _openServicesFilter(
+                                    context,
+                                    controller,
+                                    isUpcoming: isUpcoming,
+                                  )
+                              : null,
+                          icon: const Icon(Icons.tune_rounded),
+                          label: const Text('Filtrar'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFFDCFCE7),
+                            foregroundColor: const Color(0xFF166534),
+                            alignment: Alignment.centerLeft,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 13,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 12),
+
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
@@ -223,27 +367,28 @@ class CitizenProgrammingPage extends StatelessWidget {
 
                         const SizedBox(height: 12),
 
-                        OutlinedButton.icon(
-                          onPressed: controller.canRequest
-                              ? () => _openStatusFilter(context, controller)
-                              : null,
-                          icon: const Icon(Icons.tune_rounded),
-                          label: Text(
-                            controller.filter == null
-                                ? 'Filtrar por estado'
-                                : 'Estado: ${controller.filter!.label}',
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            alignment: Alignment.centerLeft,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 13,
+                        if (!isUpcoming)
+                          OutlinedButton.icon(
+                            onPressed: controller.canRequest
+                                ? () => _openStatusFilter(context, controller)
+                                : null,
+                            icon: const Icon(Icons.filter_list_rounded),
+                            label: Text(
+                              controller.filter == null
+                                  ? 'Filtrar por estado'
+                                  : 'Estado: ${controller.filter!.label}',
                             ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
+                            style: OutlinedButton.styleFrom(
+                              alignment: Alignment.centerLeft,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 13,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
                             ),
                           ),
-                        ),
 
                         if (month != null &&
                             controller.viewMode ==
