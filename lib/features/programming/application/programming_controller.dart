@@ -188,7 +188,7 @@ class ProgrammingController extends ChangeNotifier {
         ...currentMonth.items,
         ...nextMonth.items,
       ].where((item) {
-        return !item.date.isBefore(currentMonth.today) && !item.isFinished;
+        return item.date.isAfter(currentMonth.today) && !item.isFinished;
       }).toList();
 
       upcoming.sort((a, b) {
