@@ -737,21 +737,21 @@ class _ZonePageState extends State<ZonePage> {
       else
         for (final zone in filteredZones)
           Card(
-          margin: const EdgeInsets.only(bottom: 8),
-          child: RadioListTile<int>(
-            value: zone.id,
-            groupValue: selected?.id,
-            onChanged: controller.isBusy ? null : controller.selectZone,
-            activeColor: AppColors.primary,
-            title: Text(
-              zone.name,
-              style: const TextStyle(fontWeight: FontWeight.w700),
+            margin: const EdgeInsets.only(bottom: 8),
+            child: RadioListTile<int>(
+              value: zone.id,
+              groupValue: selected?.id,
+              onChanged: controller.isBusy ? null : controller.selectZone,
+              activeColor: AppColors.primary,
+              title: Text(
+                zone.name,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: zone.description?.trim().isNotEmpty == true
+                  ? Text(zone.description!)
+                  : null,
             ),
-            subtitle: zone.description?.trim().isNotEmpty == true
-                ? Text(zone.description!)
-                : null,
           ),
-        ),
 
       if (selected != null) ...[
         const SizedBox(height: 16),
