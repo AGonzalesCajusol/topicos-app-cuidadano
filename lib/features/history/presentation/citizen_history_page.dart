@@ -110,6 +110,11 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
   Future<void> _applyPeriod(_HistoryPeriod period) async {
     if (!_controller.canRequest) return;
 
+    if (period == _HistoryPeriod.custom) {
+      await _selectRange();
+      return;
+    }
+
     final today = _todayInLima();
     setState(() => _period = period);
 
@@ -132,8 +137,7 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
         );
         break;
       case _HistoryPeriod.custom:
-        await _selectRange();
-        break;
+        return;
     }
   }
 
@@ -442,7 +446,9 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                           ),
                           FilledButton.tonalIcon(
                             key: const ValueKey('history-filter-button'),
-                            onPressed: _controller.canRequest ? _showFilters : null,
+                            onPressed: _controller.canRequest
+                                ? _showFilters
+                                : null,
                             icon: const Icon(Icons.tune_rounded, size: 18),
                             label: const Text('Filtrar'),
                             style: FilledButton.styleFrom(
@@ -487,7 +493,10 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                                       ? 'Mostrando recorridos de este mes'
                                       : _period == _HistoryPeriod.last30Days
                                           ? 'Mostrando los últimos 30 días'
-                                          : 'Periodo: ' + _controller.from + ' al ' + _controller.to,
+                                          : 'Periodo: ' +
+                                                _controller.from +
+                                                ' al ' +
+                                                _controller.to,
                                   style: const TextStyle(
                                     color: Color(0xFF166534),
                                     fontSize: 12,
@@ -514,7 +523,7 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
 
                       Card(
                         margin: EdgeInsets.zero,
-                        color: const Color(0xFFEFF6FF),
+                        color: const Color(0xFFF0FDF4),
                         child: Padding(
                           padding: const EdgeInsets.all(16),
                           child: Column(
@@ -524,7 +533,7 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                                 children: [
                                   const Icon(
                                     Icons.event_available_rounded,
-                                    color: Color(0xFF1D4ED8),
+                                    color: Color(0xFF16A34A),
                                     size: 28,
                                   ),
                                   const SizedBox(width: 12),
@@ -536,14 +545,14 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                                           '¿Buscas una próxima recolección?',
                                           style: TextStyle(
                                             fontWeight: FontWeight.w800,
-                                            color: Color(0xFF1E3A8A),
+                                            color: Color(0xFF14532D),
                                           ),
                                         ),
                                         SizedBox(height: 4),
                                         Text(
                                           'Las futuras fechas están en Mis programaciones.',
                                           style: TextStyle(
-                                            color: Color(0xFF1E40AF),
+                                            color: Color(0xFF166534),
                                             fontSize: 12,
                                             height: 1.4,
                                           ),
@@ -556,11 +565,14 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                               const SizedBox(height: 12),
                               FilledButton.icon(
                                 onPressed: () => Navigator.of(context)
-                                    .pushNamed(AppRoutes.programming, arguments: 'upcoming'),
+                                    .pushNamed(
+                                      AppRoutes.programming,
+                                      arguments: 'upcoming',
+                                    ),
                                 icon: const Icon(Icons.calendar_month_rounded),
                                 label: const Text('Ver próximas programaciones'),
                                 style: FilledButton.styleFrom(
-                                  backgroundColor: const Color(0xFF1D4ED8),
+                                  backgroundColor: AppColors.primary,
                                   foregroundColor: Colors.white,
                                 ),
                               ),
