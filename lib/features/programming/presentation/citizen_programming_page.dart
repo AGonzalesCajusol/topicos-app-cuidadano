@@ -99,7 +99,7 @@ Future<void> _openServicesFilter(
   if (!context.mounted || result == null) return;
 
   if (result == 'history') {
-    await Navigator.of(context).pushNamed(AppRoutes.history);
+    await Navigator.of(context, rootNavigator: true).pushNamed(AppRoutes.history);
     return;
   }
 
