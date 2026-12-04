@@ -265,12 +265,18 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                         children: [
                           const Expanded(
                             child: Text(
-                              'Historial',
+                              'Actividad',
                               style: TextStyle(
                                 fontSize: 26,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
+                          ),
+                          TextButton.icon(
+                            onPressed: () => Navigator.of(context)
+                                .pushNamed(AppRoutes.programming),
+                            icon: const Icon(Icons.calendar_month_rounded),
+                            label: const Text('Programaciones'),
                           ),
                           IconButton(
                             tooltip: 'Actualizar historial',
