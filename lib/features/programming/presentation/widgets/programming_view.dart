@@ -10,6 +10,7 @@ class ProgrammingView extends StatefulWidget {
     required this.createController,
     required this.builder,
     this.daily = false,
+    this.upcoming = false,
     this.active = true,
   });
 
@@ -19,6 +20,7 @@ class ProgrammingView extends StatefulWidget {
   builder;
 
   final bool daily;
+  final bool upcoming;
   final bool active;
 
   @override
@@ -52,7 +54,9 @@ class _ProgrammingViewState extends State<ProgrammingView> {
         return;
       }
 
-      if (widget.daily) {
+      if (widget.upcoming) {
+        unawaited(_controller.loadUpcoming());
+      } else if (widget.daily) {
         unawaited(_controller.loadToday());
       } else {
         unawaited(_controller.loadMonth(_controller.month));
