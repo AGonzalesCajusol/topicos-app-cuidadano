@@ -309,7 +309,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Historial'), findsOneWidget);
+    expect(find.text('Historial de recorridos'), findsOneWidget);
     expect(find.text('5/5 · Calificado'), findsOneWidget);
     expect(find.byKey(const ValueKey('history-detail-15')), findsOneWidget);
 
