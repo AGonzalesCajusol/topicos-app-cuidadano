@@ -126,6 +126,8 @@ void main() {
 
     expect(map.perimeter.length, 5);
     expect(map.showTiles, isFalse);
+    expect(find.byTooltip('Acercar'), findsOneWidget);
+    expect(find.byTooltip('Alejar'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
