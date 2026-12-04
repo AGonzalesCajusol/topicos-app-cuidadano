@@ -81,6 +81,38 @@ class DetailWidgetScenario extends ProgrammingScenario {
 
   @override
   Future<http.Response> handle(http.Request request) async {
+    if (request.url.path.endsWith('/historial')) {
+      final finished = Map<String, dynamic>.from(
+        (completedHistoryResponse(id: 11, zoneId: zoneId)['data'] as Map),
+      );
+      finished['rating_stars'] = 4;
+      finished['already_rated'] = true;
+      finished['can_rate'] = false;
+
+      return http.Response(
+        jsonEncode({
+          'success': true,
+          'timezone': 'America/Lima',
+          'zone': {'id': zoneId, 'name': 'Sector 0$zoneId'},
+          'filters': {
+            'from': request.url.queryParameters['from'],
+            'to': request.url.queryParameters['to'],
+          },
+          'total': 1,
+          'data': [finished],
+          'pagination': {
+            'current_page': 1,
+            'last_page': 1,
+            'per_page': 20,
+            'total': 1,
+            'has_more_pages': false,
+          },
+        }),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    }
+
     final historyMatch = RegExp(r'/historial/([0-9]+)')
         .firstMatch(request.url.path);
 
@@ -231,6 +263,19 @@ void main() {
     expect(find.text('2 puntos GPS registrados'), findsOneWidget);
     expect(find.byTooltip('Centrar recorrido'), findsOneWidget);
     expect(scenario.historyIds, [11]);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('history opens upcoming schedules directly', (tester) async {
+    await openApp(tester);
+    await tapActivityTab(tester);
+    await tapText(tester, 'Ver próximas programaciones');
+
+    expect(find.text('Programaciones'), findsOneWidget);
+    expect(find.text('Próximos servicios'), findsOneWidget);
+    expect(find.text('Este mes y el siguiente · 2 servicios pendientes'), findsOneWidget);
+    expect(find.text('Programación de mañana'), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
