@@ -168,6 +168,24 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('citizen can open tomorrow service across month boundary', (
+    tester,
+  ) async {
+    await openApp(tester);
+    await tapText(tester, 'Mis programaciones');
+    await tapText(tester, 'Mañana');
+
+    expect(find.text('Programación de mañana'), findsOneWidget);
+    expect(find.text('Martes, 1 de diciembre, 2026'), findsOneWidget);
+
+    await tapText(tester, 'Ver detalle');
+
+    expect(scenario.detailIds, [12]);
+    expect(find.text('Detalle del servicio'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('detail shows information even without perimeter', (
     tester,
   ) async {
