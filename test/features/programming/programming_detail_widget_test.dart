@@ -300,6 +300,7 @@ void main() {
 
     expect(find.text('Filtrar recorridos'), findsOneWidget);
     expect(find.text('Este mes'), findsOneWidget);
+    expect(find.text('Elegir un mes'), findsOneWidget);
     expect(find.text('Elegir un día'), findsOneWidget);
     expect(find.text('Elegir un rango de fechas'), findsOneWidget);
 
