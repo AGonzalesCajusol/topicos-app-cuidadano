@@ -6,7 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../data/models/citizen_location.dart';
 import '../../data/models/zone_models.dart';
 
-class ZoneMap extends StatelessWidget {
+class ZoneMap extends StatefulWidget {
   const ZoneMap({
     super.key,
     required this.zones,
@@ -23,18 +23,61 @@ class ZoneMap extends StatelessWidget {
   final bool showTiles;
 
   @override
-  Widget build(BuildContext context) {
-    final validZones = zones.where((zone) => zone.hasPerimeter).toList();
+  State<ZoneMap> createState() => _ZoneMapState();
+}
 
-    final position = location == null
+class _ZoneMapState extends State<ZoneMap> {
+  final MapController _mapController = MapController();
+
+  List<LatLng> get _points {
+    final validZones = widget.zones.where((zone) => zone.hasPerimeter);
+    final position = widget.location == null
         ? null
-        : LatLng(location!.latitude, location!.longitude);
+        : LatLng(
+            widget.location!.latitude,
+            widget.location!.longitude,
+          );
 
-    final points = <LatLng>[
+    return [
       for (final zone in validZones) ...zone.perimeter,
-      if (perimeter.length >= 4) ...perimeter,
+      if (widget.perimeter.length >= 4) ...widget.perimeter,
       ?position,
     ];
+  }
+
+  void _zoom(double change) {
+    final camera = _mapController.camera;
+    final zoom = (camera.zoom + change).clamp(3.0, 19.0).toDouble();
+    _mapController.move(camera.center, zoom);
+  }
+
+  void _centerArea() {
+    final points = _points;
+    if (points.isEmpty) return;
+
+    if (points.length > 1) {
+      _mapController.fitCamera(
+        CameraFit.bounds(
+          bounds: LatLngBounds.fromPoints(points),
+          padding: const EdgeInsets.all(36),
+          maxZoom: 17,
+        ),
+      );
+    } else {
+      _mapController.move(points.first, 15);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final validZones = widget.zones.where((zone) => zone.hasPerimeter).toList();
+    final position = widget.location == null
+        ? null
+        : LatLng(
+            widget.location!.latitude,
+            widget.location!.longitude,
+          );
+    final points = _points;
 
     if (points.isEmpty) {
       return Container(
@@ -62,11 +105,12 @@ class ZoneMap extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: SizedBox(
-        height: 280,
+        height: 310,
         child: Stack(
           children: [
             FlutterMap(
               key: ValueKey(mapKey),
+              mapController: _mapController,
               options: MapOptions(
                 initialCenter: position ?? points.first,
                 initialZoom: 15,
@@ -75,13 +119,13 @@ class ZoneMap extends StatelessWidget {
                 initialCameraFit: points.length > 1
                     ? CameraFit.bounds(
                         bounds: LatLngBounds.fromPoints(points),
-                        padding: const EdgeInsets.all(28),
+                        padding: const EdgeInsets.all(36),
                         maxZoom: 17,
                       )
                     : null,
               ),
               children: [
-                if (showTiles)
+                if (widget.showTiles)
                   TileLayer(
                     urlTemplate:
                         'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -90,9 +134,9 @@ class ZoneMap extends StatelessWidget {
 
                 PolygonLayer(
                   polygons: [
-                    if (perimeter.length >= 4)
+                    if (widget.perimeter.length >= 4)
                       Polygon(
-                        points: perimeter,
+                        points: widget.perimeter,
                         color: const Color(0x40166534),
                         borderColor: AppColors.primary,
                         borderStrokeWidth: 2,
@@ -100,10 +144,10 @@ class ZoneMap extends StatelessWidget {
                     for (final zone in validZones)
                       Polygon(
                         points: zone.perimeter,
-                        color: zone.id == selectedZoneId
+                        color: zone.id == widget.selectedZoneId
                             ? const Color(0x40166534)
                             : const Color(0x30F59E0B),
-                        borderColor: zone.id == selectedZoneId
+                        borderColor: zone.id == widget.selectedZoneId
                             ? AppColors.primary
                             : AppColors.warning,
                         borderStrokeWidth: 2,
@@ -111,12 +155,12 @@ class ZoneMap extends StatelessWidget {
                   ],
                 ),
 
-                if (position != null && location!.hasValidAccuracy)
+                if (position != null && widget.location!.hasValidAccuracy)
                   CircleLayer(
                     circles: [
                       CircleMarker(
                         point: position,
-                        radius: location!.accuracy,
+                        radius: widget.location!.accuracy,
                         useRadiusInMeter: true,
                         color: const Color(0x302563EB),
                         borderColor: const Color(0x802563EB),
@@ -148,7 +192,17 @@ class ZoneMap extends StatelessWidget {
               ],
             ),
 
-            if (showTiles)
+            Positioned(
+              top: 12,
+              right: 12,
+              child: _ZoneMapControls(
+                onZoomIn: () => _zoom(1),
+                onZoomOut: () => _zoom(-1),
+                onCenter: _centerArea,
+              ),
+            ),
+
+            if (widget.showTiles)
               Positioned(
                 right: 0,
                 bottom: 0,
@@ -170,6 +224,59 @@ class ZoneMap extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
+  }
+}
+
+class _ZoneMapControls extends StatelessWidget {
+  const _ZoneMapControls({
+    required this.onZoomIn,
+    required this.onZoomOut,
+    required this.onCenter,
+  });
+
+  final VoidCallback onZoomIn;
+  final VoidCallback onZoomOut;
+  final VoidCallback onCenter;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      elevation: 3,
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: 'Acercar',
+            visualDensity: VisualDensity.compact,
+            onPressed: onZoomIn,
+            icon: const Icon(Icons.add_rounded),
+          ),
+          const Divider(height: 1),
+          IconButton(
+            tooltip: 'Alejar',
+            visualDensity: VisualDensity.compact,
+            onPressed: onZoomOut,
+            icon: const Icon(Icons.remove_rounded),
+          ),
+          const Divider(height: 1),
+          IconButton(
+            tooltip: 'Centrar área',
+            visualDensity: VisualDensity.compact,
+            onPressed: onCenter,
+            icon: const Icon(Icons.center_focus_strong_rounded),
+          ),
+        ],
       ),
     );
   }
