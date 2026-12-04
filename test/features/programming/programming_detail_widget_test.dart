@@ -277,13 +277,15 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('services opens upcoming by default and offers completed routes', (
+  testWidgets('services and history are separate navigation sections', (
     tester,
   ) async {
     await openApp(tester);
     await tapActivityTab(tester);
 
     expect(find.text('Servicios'), findsOneWidget);
+    expect(find.text('Historial'), findsOneWidget);
+    expect(find.text('Perfil'), findsOneWidget);
     expect(find.text('Próximos servicios'), findsOneWidget);
     expect(
       find.text('Este mes y el siguiente · 2 servicios pendientes'),
