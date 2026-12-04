@@ -591,15 +591,10 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                                       : _period == _HistoryPeriod.last30Days
                                           ? 'Mostrando los últimos 30 días'
                                           : _period == _HistoryPeriod.month
-                                              ? 'Recorridos del mes ' +
-                                                    (_controller.from?.substring(0, 7) ?? '—')
+                                              ? 'Recorridos del mes ${_controller.from?.substring(0, 7) ?? '—'}'
                                               : _period == _HistoryPeriod.day
-                                                  ? 'Recorridos del día ' +
-                                                        (_controller.from ?? '—')
-                                                  : 'Periodo: ' +
-                                                    (_controller.from ?? '—') +
-                                                    ' al ' +
-                                                    (_controller.to ?? '—'),
+                                                  ? 'Recorridos del día ${_controller.from ?? '—'}'
+                                                  : 'Periodo: ${_controller.from ?? '—'} al ${_controller.to ?? '—'}',
                                   style: const TextStyle(
                                     color: Color(0xFF166534),
                                     fontSize: 12,

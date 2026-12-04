@@ -105,7 +105,7 @@ abstract final class AppRouter {
               title: const Text('Recorridos realizados'),
             ),
             body: CitizenHistoryPage(
-              createController: createHistoryController!,
+              createController: createHistoryController,
               showTitle: false,
             ),
           )
