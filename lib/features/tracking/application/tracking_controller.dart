@@ -135,7 +135,7 @@ class TrackingController extends ChangeNotifier {
       _retryActive = response.isActive;
 
       if (response.isActive) {
-        nextDelay = Duration(seconds: response.pollIntervalSeconds);
+        nextDelay = const Duration(seconds: 5);
       }
     } on ApiException catch (error) {
       if (_disposed || generation != _generation) {
