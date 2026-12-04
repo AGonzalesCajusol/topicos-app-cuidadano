@@ -105,12 +105,12 @@ void main() {
     await closeTracking(tester);
   });
 
-  testWidgets('active tracking polls after 15 seconds', (tester) async {
+  testWidgets('active tracking polls after 5 seconds', (tester) async {
     await openTracking(tester);
 
     expect(requests, 1);
 
-    await tester.pump(const Duration(seconds: 14));
+    await tester.pump(const Duration(seconds: 4));
 
     expect(requests, 1);
 
@@ -142,7 +142,7 @@ void main() {
 
     state = 'finished';
 
-    await tester.pump(const Duration(seconds: 15));
+    await tester.pump(const Duration(seconds: 5));
 
     await tester.pumpAndSettle();
 
