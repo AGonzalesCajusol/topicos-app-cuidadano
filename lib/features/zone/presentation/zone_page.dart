@@ -36,6 +36,7 @@ class _ZonePageState extends State<ZonePage> {
 
   bool _dialogOpen = false;
   bool _showManualSelection = false;
+  final TextEditingController _zoneSearchController = TextEditingController();
 
   @override
   void initState() {
@@ -53,6 +54,7 @@ class _ZonePageState extends State<ZonePage> {
   @override
   void dispose() {
     _controller?.dispose();
+    _zoneSearchController.dispose();
 
     super.dispose();
   }
@@ -125,6 +127,7 @@ class _ZonePageState extends State<ZonePage> {
     }
 
     controller.selectZone(null);
+    _zoneSearchController.clear();
 
     setState(() => _showManualSelection = true);
 
@@ -186,6 +189,7 @@ class _ZonePageState extends State<ZonePage> {
 
     if (confirmation == null) return;
 
+    _zoneSearchController.clear();
     setState(() => _showManualSelection = false);
 
     if (widget.allowBack) {
@@ -622,6 +626,15 @@ class _ZonePageState extends State<ZonePage> {
   List<Widget> _buildManualSelection(ZoneController controller) {
     final zones = controller.availableZones;
     final selected = controller.selectedZone;
+    final query = _zoneSearchController.text.trim().toLowerCase();
+    final filteredZones = zones.where((zone) {
+      final searchableText = [
+        zone.name,
+        zone.description ?? '',
+        zone.id.toString(),
+      ].join(' ').toLowerCase();
+      return query.isEmpty || searchableText.contains(query);
+    }).toList();
 
     if (zones.isEmpty) {
       return [
@@ -648,6 +661,7 @@ class _ZonePageState extends State<ZonePage> {
               ? null
               : () {
                   controller.selectZone(null);
+                  _zoneSearchController.clear();
                   setState(() => _showManualSelection = false);
                 },
           child: const Text('Cancelar'),
@@ -667,23 +681,77 @@ class _ZonePageState extends State<ZonePage> {
 
       const SizedBox(height: 16),
 
-      for (final zone in zones)
-        Card(
-          margin: const EdgeInsets.only(bottom: 8),
-          child: RadioListTile<int>(
-            value: zone.id,
-            groupValue: selected?.id,
-            onChanged: controller.isBusy ? null : controller.selectZone,
-            activeColor: AppColors.primary,
-            title: Text(
-              zone.name,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            subtitle: zone.description?.trim().isNotEmpty == true
-                ? Text(zone.description!)
-                : null,
+      TextField(
+        controller: _zoneSearchController,
+        textInputAction: TextInputAction.search,
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(
+          hintText: 'Buscar por nombre o sector',
+          prefixIcon: const Icon(Icons.search_rounded),
+          suffixIcon: _zoneSearchController.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Limpiar búsqueda',
+                  onPressed: () {
+                    _zoneSearchController.clear();
+                    setState(() {});
+                  },
+                  icon: const Icon(Icons.close_rounded),
+                ),
+          filled: true,
+          fillColor: Theme.of(context).colorScheme.surface,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: AppColors.border),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: AppColors.border),
           ),
         ),
+      ),
+
+      const SizedBox(height: 12),
+
+      if (filteredZones.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          child: Column(
+            children: [
+              const Icon(
+                Icons.search_off_rounded,
+                size: 36,
+                color: AppColors.textSecondary,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                query.isEmpty
+                    ? 'No hay zonas disponibles'
+                    : 'No encontramos zonas que coincidan con "$query".',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppColors.textSecondary),
+              ),
+            ],
+          ),
+        )
+      else
+        for (final zone in filteredZones)
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: RadioListTile<int>(
+              value: zone.id,
+              groupValue: selected?.id,
+              onChanged: controller.isBusy ? null : controller.selectZone,
+              activeColor: AppColors.primary,
+              title: Text(
+                zone.name,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: zone.description?.trim().isNotEmpty == true
+                  ? Text(zone.description!)
+                  : null,
+            ),
+          ),
 
       if (selected != null) ...[
         const SizedBox(height: 16),

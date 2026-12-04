@@ -9,6 +9,8 @@ import '../data/repositories/programming_repository.dart';
 
 enum ProgrammingLoadStatus { initial, loading, loaded, error }
 
+enum ProgrammingViewMode { calendar, tomorrow, upcoming }
+
 class ProgrammingController extends ChangeNotifier {
   ProgrammingController(this._auth, this._repository) {
     _sessionIdentity = _auth.sessionIdentity;
@@ -29,6 +31,8 @@ class ProgrammingController extends ChangeNotifier {
   DateTime? _selectedDate;
 
   ProgrammingStatus? _filter;
+  ProgrammingViewMode _viewMode = ProgrammingViewMode.calendar;
+  List<ProgrammingModel> _upcomingItems = const [];
 
   Object? _sessionIdentity;
   int? _zoneId;
@@ -48,6 +52,8 @@ class ProgrammingController extends ChangeNotifier {
   DateTime? get selectedDate => _selectedDate;
 
   ProgrammingStatus? get filter => _filter;
+  ProgrammingViewMode get viewMode => _viewMode;
+  List<ProgrammingModel> get upcomingItems => _upcomingItems;
 
   bool get isBusy => _status == ProgrammingLoadStatus.loading;
 
@@ -78,6 +84,8 @@ class ProgrammingController extends ChangeNotifier {
     if (!canRequest) return;
 
     _daily = true;
+    _viewMode = ProgrammingViewMode.calendar;
+    _upcomingItems = const [];
     _filter = null;
 
     await _load((token) => _repository.today(token: token));
@@ -87,6 +95,8 @@ class ProgrammingController extends ChangeNotifier {
     if (!canRequest) return;
 
     _daily = false;
+    _viewMode = ProgrammingViewMode.calendar;
+    _upcomingItems = const [];
 
     _month = date == null ? null : DateTime.utc(date.year, date.month);
 
@@ -95,6 +105,128 @@ class ProgrammingController extends ChangeNotifier {
     await _load(
       (token) => _repository.month(token: token, month: _month, status: filter),
     );
+  }
+
+  Future<void> loadTomorrow() async {
+    if (!canRequest) return;
+
+    final reference = _result?.today ??
+        DateTime.now().toUtc().subtract(const Duration(hours: 5));
+    final tomorrow = DateTime.utc(
+      reference.year,
+      reference.month,
+      reference.day + 1,
+    );
+
+    _daily = false;
+    _viewMode = ProgrammingViewMode.tomorrow;
+    _selectedDate = tomorrow;
+    _upcomingItems = const [];
+    _month = DateTime.utc(tomorrow.year, tomorrow.month);
+
+    await _load(
+      (token) => _repository.month(
+        token: token,
+        month: _month,
+        status: _filter,
+      ),
+    );
+  }
+
+  Future<void> loadUpcoming() async {
+    if (!canRequest) return;
+
+    _daily = false;
+    _viewMode = ProgrammingViewMode.upcoming;
+    _upcomingItems = const [];
+
+    final generation = ++_generation;
+
+    _status = ProgrammingLoadStatus.loading;
+    _error = null;
+    _notify();
+
+    try {
+      final collections = await _auth.runAuthenticated(
+        (token) async {
+          final currentMonth = await _repository.month(
+            token: token,
+            month: null,
+            status: _filter,
+          );
+          final nextMonth = await _repository.month(
+            token: token,
+            month: DateTime.utc(
+              currentMonth.today.year,
+              currentMonth.today.month + 1,
+            ),
+            status: _filter,
+          );
+          return [currentMonth, nextMonth];
+        },
+        zoneIdFromResult: (result) => result.first.zoneId,
+      );
+
+      if (_disposed || generation != _generation) return;
+
+      final currentMonth = collections.first;
+      final nextMonth = collections.last;
+
+      if (currentMonth.zoneId != nextMonth.zoneId ||
+          currentMonth.today != nextMonth.today) {
+        throw const ApiException(
+          type: ApiErrorType.conflict,
+          message: 'Las programaciones cambiaron. Actualiza la consulta.',
+        );
+      }
+
+      _result = currentMonth;
+      _month = DateTime.utc(currentMonth.from.year, currentMonth.from.month);
+      _selectedDate = null;
+
+      final upcoming = [
+        ...currentMonth.items,
+        ...nextMonth.items,
+      ].where((item) {
+        return item.date.isAfter(currentMonth.today) && !item.isFinished;
+      }).toList();
+
+      upcoming.sort((a, b) {
+        final byDate = a.date.compareTo(b.date);
+        if (byDate != 0) return byDate;
+        return (a.hours ?? '').compareTo(b.hours ?? '');
+      });
+
+      _upcomingItems = List.unmodifiable(upcoming);
+      _status = ProgrammingLoadStatus.loaded;
+    } on ApiException catch (error) {
+      if (_disposed || generation != _generation) return;
+      _error = error;
+      _status = ProgrammingLoadStatus.error;
+    } catch (_) {
+      if (_disposed || generation != _generation) return;
+      _error = const ApiException(
+        type: ApiErrorType.unknown,
+        message: 'No pudimos consultar las próximas programaciones.',
+      );
+      _status = ProgrammingLoadStatus.error;
+    } finally {
+      _notify();
+    }
+  }
+
+  Future<void> showCalendar() async {
+    if (!canRequest) return;
+
+    if (_result == null) {
+      await loadMonth(null, filter: _filter);
+      return;
+    }
+
+    _daily = false;
+    _viewMode = ProgrammingViewMode.calendar;
+    _selectedDate = _result!.today;
+    _notify();
   }
 
   Future<void> previousMonth() async {
@@ -120,11 +252,20 @@ class ProgrammingController extends ChangeNotifier {
   }
 
   Future<void> applyFilter(ProgrammingStatus? filter) async {
-    final current = _month;
+    _filter = filter;
 
-    if (current == null || _daily) return;
-
-    await loadMonth(current, filter: filter);
+    switch (_viewMode) {
+      case ProgrammingViewMode.upcoming:
+        await loadUpcoming();
+        break;
+      case ProgrammingViewMode.tomorrow:
+        await loadTomorrow();
+        break;
+      case ProgrammingViewMode.calendar:
+        final current = _month;
+        await loadMonth(current, filter: filter);
+        break;
+    }
   }
 
   void selectDate(DateTime date) {
@@ -138,12 +279,23 @@ class ProgrammingController extends ChangeNotifier {
       return;
     }
 
+    _viewMode = ProgrammingViewMode.calendar;
     _selectedDate = selected;
 
     notifyListeners();
   }
 
   Future<void> refresh() async {
+    if (_viewMode == ProgrammingViewMode.upcoming) {
+      await loadUpcoming();
+      return;
+    }
+
+    if (_viewMode == ProgrammingViewMode.tomorrow) {
+      await loadTomorrow();
+      return;
+    }
+
     if (_daily) {
       await loadToday();
       return;
@@ -237,6 +389,8 @@ class ProgrammingController extends ChangeNotifier {
     _result = null;
     _error = null;
     _selectedDate = null;
+    _upcomingItems = const [];
+    _viewMode = ProgrammingViewMode.calendar;
 
     _status = ProgrammingLoadStatus.initial;
 

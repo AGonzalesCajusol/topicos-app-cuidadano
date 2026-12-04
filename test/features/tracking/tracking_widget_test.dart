@@ -98,6 +98,9 @@ void main() {
 
     expect(map.tracking.latestLocation, isNotNull);
     expect(map.tracking.pointCount, 1);
+    expect(find.byTooltip('Acercar'), findsOneWidget);
+    expect(find.byTooltip('Alejar'), findsOneWidget);
+    expect(find.byTooltip('Centrar recorrido'), findsOneWidget);
 
     await closeTracking(tester);
   });

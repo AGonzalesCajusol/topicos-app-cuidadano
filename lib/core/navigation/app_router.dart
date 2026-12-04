@@ -83,7 +83,11 @@ abstract final class AppRouter {
     ),
 
     AppRoutes.programming: (context) => createProgrammingController != null
-        ? CitizenProgrammingPage(createController: createProgrammingController)
+        ? CitizenProgrammingPage(
+            createController: createProgrammingController,
+            showUpcomingInitially:
+                ModalRoute.of(context)?.settings.arguments != 'calendar',
+          )
         : ProgrammingListPage(
             actions: [
               _action(
@@ -91,6 +95,27 @@ abstract final class AppRouter {
                 label: 'Ver detalle de programación',
                 route: AppRoutes.programmingDetail,
                 icon: Icons.event_note,
+              ),
+            ],
+          ),
+
+    AppRoutes.history: (context) => createHistoryController != null
+        ? Scaffold(
+            appBar: AppBar(
+              title: const Text('Recorridos realizados'),
+            ),
+            body: CitizenHistoryPage(
+              createController: createHistoryController!,
+              showTitle: false,
+            ),
+          )
+        : HistoryListPage(
+            actions: [
+              _action(
+                context,
+                label: 'Ver detalle del recorrido',
+                route: AppRoutes.historyDetail,
+                icon: Icons.receipt_long_outlined,
               ),
             ],
           ),
@@ -121,6 +146,7 @@ abstract final class AppRouter {
       return CitizenProgrammingDetailPage(
         programmingId: argument,
         createController: createProgrammingDetailController,
+        createHistoryController: createHistoryController,
         showTiles: showMapTiles,
       );
     },
@@ -313,10 +339,27 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
               ],
             ),
 
+      widget.createProgrammingController != null
+          ? CitizenProgrammingPage(
+              createController: widget.createProgrammingController!,
+              showUpcomingInitially: true,
+              active: _selectedIndex == 1,
+            )
+          : ProgrammingListPage(
+              actions: [
+                AppRouter._action(
+                  context,
+                  label: 'Ver detalle de programación',
+                  route: AppRoutes.programmingDetail,
+                  icon: Icons.event_note,
+                ),
+              ],
+            ),
+
       widget.createHistoryController != null
           ? CitizenHistoryTab(
               createController: widget.createHistoryController!,
-              active: _selectedIndex == 1,
+              active: _selectedIndex == 2,
             )
           : HistoryListPage(
               actions: [
@@ -353,8 +396,13 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
               label: 'Inicio',
             ),
             NavigationDestination(
+              icon: Icon(Icons.calendar_month_outlined),
+              selectedIcon: Icon(Icons.calendar_month_rounded),
+              label: 'Servicios',
+            ),
+            NavigationDestination(
               icon: Icon(Icons.history_outlined),
-              selectedIcon: Icon(Icons.history),
+              selectedIcon: Icon(Icons.history_rounded),
               label: 'Historial',
             ),
             NavigationDestination(

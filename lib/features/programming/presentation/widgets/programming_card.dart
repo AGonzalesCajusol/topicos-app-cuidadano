@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../data/models/programming_models.dart';
+import 'programming_calendar.dart';
 
 class ProgrammingCard extends StatelessWidget {
   const ProgrammingCard({super.key, required this.programming, this.onTap});
@@ -90,6 +91,12 @@ class ProgrammingCard extends StatelessWidget {
                   ),
                 ),
               ),
+              _InformationRow(
+                icon: Icons.calendar_today_outlined,
+                title: 'Fecha de recolección',
+                value: '${programmingDateLabel(programming.date)}, ${programming.date.year}',
+              ),
+              const SizedBox(height: 14),
               const Divider(height: 28),
               _InformationRow(
                 icon: Icons.schedule_outlined,

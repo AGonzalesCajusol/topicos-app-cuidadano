@@ -372,15 +372,22 @@ class _CitizenTrackingPageState extends State<CitizenTrackingPage>
             ),
             _legend(Icons.my_location, const Color(0xFF2563EB), 'Mi ubicación'),
             _legend(Icons.route, AppColors.primary, 'Trayectoria'),
+            if (tracking.route.length > 1)
+              _legend(
+                Icons.flag_rounded,
+                const Color(0xFF15803D),
+                tracking.routeTruncated ? 'Inicio visible' : 'Inicio',
+              ),
           ],
         ),
 
         const SizedBox(height: 10),
 
-        const Text(
-          'La trayectoria une los puntos GPS registrados. '
-          'No representa una ruta planificada.',
-          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+        Text(
+          tracking.route.isEmpty
+              ? 'Todavía no hay puntos GPS para dibujar el recorrido. El perímetro se muestra solo como referencia.'
+              : 'El mapa prioriza el recorrido GPS del vehículo. El perímetro del sector queda como referencia.',
+          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
         ),
 
         if (tracking.routeTruncated) ...[
@@ -392,14 +399,6 @@ class _CitizenTrackingPageState extends State<CitizenTrackingPage>
         ],
 
         const SizedBox(height: 12),
-
-        OutlinedButton.icon(
-          onPressed: () {
-            setState(() => _mapRevision++);
-          },
-          icon: const Icon(Icons.center_focus_strong),
-          label: const Text('Centrar mapa'),
-        ),
 
         if (widget.locationService != null)
           OutlinedButton.icon(

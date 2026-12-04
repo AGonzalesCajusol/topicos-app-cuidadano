@@ -6,7 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../zone/data/models/citizen_location.dart';
 import '../../data/models/tracking_models.dart';
 
-class TrackingMap extends StatelessWidget {
+class TrackingMap extends StatefulWidget {
   const TrackingMap({
     super.key,
     required this.tracking,
@@ -19,20 +19,69 @@ class TrackingMap extends StatelessWidget {
   final bool showTiles;
 
   @override
+  State<TrackingMap> createState() => _TrackingMapState();
+}
+
+class _TrackingMapState extends State<TrackingMap> {
+  final MapController _mapController = MapController();
+
+  List<LatLng> get _focusPoints {
+    final route = widget.tracking.routePositions;
+
+    // El vehículo y su recorrido tienen prioridad sobre el perímetro completo.
+    if (route.isNotEmpty) return route;
+
+    if (widget.tracking.perimeter.isNotEmpty) {
+      return widget.tracking.perimeter;
+    }
+
+    final citizen = widget.citizenLocation;
+    if (citizen != null) {
+      return [LatLng(citizen.latitude, citizen.longitude)];
+    }
+
+    return const [];
+  }
+
+  void _zoom(double change) {
+    final camera = _mapController.camera;
+    final zoom = (camera.zoom + change).clamp(3.0, 19.0).toDouble();
+    _mapController.move(camera.center, zoom);
+  }
+
+  void _centerOnRoute() {
+    final points = _focusPoints;
+    if (points.isEmpty) return;
+
+    if (points.length > 1) {
+      _mapController.fitCamera(
+        CameraFit.bounds(
+          bounds: LatLngBounds.fromPoints(points),
+          padding: const EdgeInsets.all(56),
+          maxZoom: 17,
+        ),
+      );
+      return;
+    }
+
+    _mapController.move(points.first, 16);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final tracking = widget.tracking;
     final latest = tracking.latestLocation;
 
-    final citizen = citizenLocation == null
+    final citizen = widget.citizenLocation == null
         ? null
-        : LatLng(citizenLocation!.latitude, citizenLocation!.longitude);
+        : LatLng(
+            widget.citizenLocation!.latitude,
+            widget.citizenLocation!.longitude,
+          );
 
-    final points = <LatLng>[
-      ...tracking.perimeter,
-      ...tracking.routePositions,
-      ?citizen,
-    ];
+    final focusPoints = _focusPoints;
 
-    if (points.isEmpty) {
+    if (focusPoints.isEmpty) {
       return Container(
         height: 260,
         alignment: Alignment.center,
@@ -51,25 +100,26 @@ class TrackingMap extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: SizedBox(
-        height: 340,
+        height: 360,
         child: Stack(
           children: [
             FlutterMap(
+              mapController: _mapController,
               options: MapOptions(
-                initialCenter: latest?.position ?? points.first,
+                initialCenter: latest?.position ?? focusPoints.first,
                 initialZoom: 16,
                 minZoom: 3,
                 maxZoom: 19,
-                initialCameraFit: points.length > 1
+                initialCameraFit: focusPoints.length > 1
                     ? CameraFit.bounds(
-                        bounds: LatLngBounds.fromPoints(points),
-                        padding: const EdgeInsets.all(35),
+                        bounds: LatLngBounds.fromPoints(focusPoints),
+                        padding: const EdgeInsets.all(56),
                         maxZoom: 17,
                       )
                     : null,
               ),
               children: [
-                if (showTiles)
+                if (widget.showTiles)
                   TileLayer(
                     urlTemplate:
                         'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -81,9 +131,9 @@ class TrackingMap extends StatelessWidget {
                     polygons: [
                       Polygon(
                         points: tracking.perimeter,
-                        color: const Color(0x25166534),
-                        borderColor: AppColors.primary,
-                        borderStrokeWidth: 2,
+                        color: const Color(0x18166534),
+                        borderColor: AppColors.primary.withValues(alpha: 0.65),
+                        borderStrokeWidth: 1.5,
                       ),
                     ],
                   ),
@@ -93,7 +143,7 @@ class TrackingMap extends StatelessWidget {
                     polylines: [
                       Polyline(
                         points: tracking.routePositions,
-                        strokeWidth: 4,
+                        strokeWidth: 5,
                         color: tracking.isStale
                             ? AppColors.textSecondary
                             : AppColors.primary,
@@ -106,7 +156,7 @@ class TrackingMap extends StatelessWidget {
                     circles: [
                       CircleMarker(
                         point: citizen,
-                        radius: citizenLocation!.accuracy,
+                        radius: widget.citizenLocation!.accuracy,
                         useRadiusInMeter: true,
                         color: const Color(0x302563EB),
                         borderColor: const Color(0x802563EB),
@@ -117,6 +167,27 @@ class TrackingMap extends StatelessWidget {
 
                 MarkerLayer(
                   markers: [
+                    if (tracking.routePositions.length > 1)
+                      Marker(
+                        point: tracking.routePositions.first,
+                        width: 32,
+                        height: 32,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF15803D),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 3),
+                            boxShadow: const [
+                              BoxShadow(color: Colors.black26, blurRadius: 6),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.flag_rounded,
+                            color: Colors.white,
+                            size: 17,
+                          ),
+                        ),
+                      ),
                     if (citizen != null)
                       Marker(
                         point: citizen,
@@ -127,6 +198,9 @@ class TrackingMap extends StatelessWidget {
                             color: const Color(0xFF2563EB),
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 3),
+                            boxShadow: const [
+                              BoxShadow(color: Colors.black26, blurRadius: 5),
+                            ],
                           ),
                         ),
                       ),
@@ -157,7 +231,17 @@ class TrackingMap extends StatelessWidget {
               ],
             ),
 
-            if (showTiles)
+            Positioned(
+              top: 12,
+              right: 12,
+              child: _TrackingMapControls(
+                onZoomIn: () => _zoom(1),
+                onZoomOut: () => _zoom(-1),
+                onCenter: _centerOnRoute,
+              ),
+            ),
+
+            if (widget.showTiles)
               Positioned(
                 right: 0,
                 bottom: 0,
@@ -176,6 +260,59 @@ class TrackingMap extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
+  }
+}
+
+class _TrackingMapControls extends StatelessWidget {
+  const _TrackingMapControls({
+    required this.onZoomIn,
+    required this.onZoomOut,
+    required this.onCenter,
+  });
+
+  final VoidCallback onZoomIn;
+  final VoidCallback onZoomOut;
+  final VoidCallback onCenter;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      elevation: 3,
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: 'Acercar',
+            visualDensity: VisualDensity.compact,
+            onPressed: onZoomIn,
+            icon: const Icon(Icons.add_rounded),
+          ),
+          const Divider(height: 1),
+          IconButton(
+            tooltip: 'Alejar',
+            visualDensity: VisualDensity.compact,
+            onPressed: onZoomOut,
+            icon: const Icon(Icons.remove_rounded),
+          ),
+          const Divider(height: 1),
+          IconButton(
+            tooltip: 'Centrar recorrido',
+            visualDensity: VisualDensity.compact,
+            onPressed: onCenter,
+            icon: const Icon(Icons.center_focus_strong_rounded),
+          ),
+        ],
       ),
     );
   }

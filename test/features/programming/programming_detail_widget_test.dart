@@ -10,6 +10,7 @@ import 'package:topicos_ciudadano/core/navigation/app_routes.dart';
 import 'package:topicos_ciudadano/core/network/api_client.dart';
 import 'package:topicos_ciudadano/features/programming/data/repositories/programming_repository.dart';
 import 'package:topicos_ciudadano/features/zone/presentation/widgets/zone_map.dart';
+import 'package:topicos_ciudadano/features/history/presentation/widgets/history_map.dart';
 import 'package:topicos_ciudadano/main.dart';
 
 import '../../support/test_dependencies.dart';
@@ -18,15 +19,115 @@ import 'programming_detail_test.dart' show detailResponse;
 import 'programming_integration_test.dart'
     show ProgrammingScenario, ProgrammingProfileRepository;
 
+Map<String, dynamic> completedHistoryResponse({
+  int id = 11,
+  int zoneId = 1,
+}) {
+  final data = Map<String, dynamic>.from(
+    detailResponse(id: id, zoneId: zoneId)['data'] as Map,
+  );
+
+  data['status'] = 'Finalizado';
+  data['route_started'] = true;
+  data['route_finished'] = true;
+  data['started_at'] = '2026-12-01T09:00:00-05:00';
+  data['finished_at'] = '2026-12-01T10:00:00-05:00';
+  data['rating'] = null;
+  data['already_rated'] = false;
+  data['can_rate'] = true;
+
+  final route = [
+    {
+      'id': 1,
+      'latitude': -6.7480,
+      'longitude': -79.8420,
+      'accuracy': 8.5,
+      'recorded_at': '2026-12-01T09:05:00-05:00',
+    },
+    {
+      'id': 2,
+      'latitude': -6.7465,
+      'longitude': -79.8405,
+      'accuracy': 7.0,
+      'recorded_at': '2026-12-01T09:15:00-05:00',
+    },
+  ];
+
+  data['route'] = route;
+  data['point_count'] = route.length;
+  data['route_total'] = route.length;
+  data['route_pagination'] = {
+    'current_page': 1,
+    'last_page': 1,
+    'per_page': 500,
+    'total': route.length,
+    'has_more_pages': false,
+  };
+
+  return {
+    'success': true,
+    'timezone': 'America/Lima',
+    'data': data,
+  };
+}
+
 class DetailWidgetScenario extends ProgrammingScenario {
   bool failDetail = false;
   bool includePerimeter = true;
+  bool finishDetail = false;
 
   final detailIds = <int>[];
+  final historyIds = <int>[];
 
   @override
   Future<http.Response> handle(http.Request request) async {
-    final match = RegExp(r'/programaciones/(\d+)$')
+    if (request.url.path.endsWith('/historial')) {
+      final finished = Map<String, dynamic>.from(
+        (completedHistoryResponse(id: 11, zoneId: zoneId)['data'] as Map),
+      );
+      finished['rating_stars'] = 4;
+      finished['already_rated'] = true;
+      finished['can_rate'] = false;
+
+      return http.Response(
+        jsonEncode({
+          'success': true,
+          'timezone': 'America/Lima',
+          'zone': {'id': zoneId, 'name': 'Sector 0$zoneId'},
+          'filters': {
+            'from': request.url.queryParameters['from'],
+            'to': request.url.queryParameters['to'],
+          },
+          'total': 1,
+          'data': [finished],
+          'pagination': {
+            'current_page': 1,
+            'last_page': 1,
+            'per_page': 20,
+            'total': 1,
+            'has_more_pages': false,
+          },
+        }),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    }
+
+    final historyMatch = RegExp(r'/historial/([0-9]+)')
+        .firstMatch(request.url.path);
+
+    if (historyMatch != null) {
+      final id = int.parse(historyMatch.group(1)!);
+      historyIds.add(id);
+
+      return http.Response(
+        jsonEncode(completedHistoryResponse(id: id, zoneId: zoneId)),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    }
+
+    final match = RegExp(r'/programaciones/([0-9]+)')
         .firstMatch(request.url.path);
 
     if (match == null) {
@@ -34,11 +135,9 @@ class DetailWidgetScenario extends ProgrammingScenario {
     }
 
     expect(request.method, 'GET');
-
     expect(request.headers['authorization'], 'Bearer test-token');
 
     final id = int.parse(match.group(1)!);
-
     detailIds.add(id);
 
     final json = failDetail
@@ -47,6 +146,8 @@ class DetailWidgetScenario extends ProgrammingScenario {
             'message': 'No se encontró la programación.',
             'code': 'programming_not_found',
           }
+        : finishDetail
+        ? completedHistoryResponse(id: id, zoneId: zoneId)
         : detailResponse(
             id: id,
             zoneId: zoneId,
@@ -105,6 +206,27 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> tapActivityTab(WidgetTester tester) async {
+    final tab = find.descendant(
+      of: find.byType(NavigationBar),
+      matching: find.text('Servicios'),
+    );
+
+    await tester.tap(tab);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapHistoryTab(WidgetTester tester) async {
+    final tab = find.descendant(
+      of: find.byType(NavigationBar),
+      matching: find.text('Historial'),
+    );
+
+    await tester.tap(tab);
+    await tester.pumpAndSettle();
+  }
+
+
   testWidgets('home opens detail with selected programming id', (tester) async {
     await openApp(tester);
 
@@ -126,6 +248,8 @@ void main() {
 
     expect(map.perimeter.length, 5);
     expect(map.showTiles, isFalse);
+    expect(find.byTooltip('Acercar'), findsOneWidget);
+    expect(find.byTooltip('Alejar'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -135,12 +259,83 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('finished service detail shows the actual GPS route', (
+    tester,
+  ) async {
+    scenario.finishDetail = true;
+
+    await openApp(tester);
+    await tapText(tester, 'Ver detalle');
+
+    expect(find.text('Recorrido GPS realizado por el camión'), findsOneWidget);
+    expect(find.byType(HistoryMap), findsOneWidget);
+    expect(find.byType(ZoneMap), findsNothing);
+    expect(find.text('2 puntos GPS registrados'), findsOneWidget);
+    expect(find.byTooltip('Centrar recorrido'), findsOneWidget);
+    expect(scenario.historyIds, [11]);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('services and history are separate navigation sections', (
+    tester,
+  ) async {
+    await openApp(tester);
+    await tapActivityTab(tester);
+
+    expect(find.text('Servicios'), findsOneWidget);
+    expect(find.text('Historial'), findsOneWidget);
+    expect(find.text('Perfil'), findsOneWidget);
+    expect(find.text('Próximos servicios'), findsOneWidget);
+    expect(
+      find.text('Este mes y el siguiente · 2 servicios pendientes'),
+      findsOneWidget,
+    );
+    expect(find.text('Programación de mañana'), findsNothing);
+
+    expect(find.byTooltip('Elegir qué consultar'), findsOneWidget);
+    expect(find.text('Mañana'), findsNothing);
+    expect(find.text('Próximas'), findsNothing);
+    expect(find.text('Calendario'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('services-filter-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('¿Qué deseas consultar?'), findsOneWidget);
+    expect(find.text('PROGRAMACIONES'), findsOneWidget);
+    expect(find.text('Próximas'), findsOneWidget);
+    expect(find.text('Mañana'), findsOneWidget);
+    expect(find.text('Elegir una fecha'), findsOneWidget);
+    expect(find.text('HISTORIAL'), findsNothing);
+    expect(find.text('Recorridos realizados'), findsNothing);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tapHistoryTab(tester);
+    expect(find.text('Recorridos finalizados'), findsOneWidget);
+    expect(find.byKey(const ValueKey('history-filter-button')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('history-filter-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Consultar recorridos por fecha'), findsOneWidget);
+    expect(find.text('Este mes'), findsOneWidget);
+    expect(find.text('Seleccionar día y ver recorridos'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('calendar opens correct service and preserves selected date', (
     tester,
   ) async {
     await openApp(tester);
 
-    await tapText(tester, 'Mis programaciones');
+    await tapActivityTab(tester);
+    await tester.tap(find.byKey(const ValueKey('services-filter-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('services-filter-calendar')));
+    await tester.pumpAndSettle();
 
     final next = find.byTooltip('Mes siguiente');
 
@@ -164,6 +359,27 @@ void main() {
     expect(find.text('Diciembre 2026'), findsOneWidget);
 
     expect(find.text('Miércoles, 2 de diciembre'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('citizen can open tomorrow service across month boundary', (
+    tester,
+  ) async {
+    await openApp(tester);
+    await tapActivityTab(tester);
+    await tester.tap(find.byKey(const ValueKey('services-filter-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('services-filter-tomorrow')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Programación de mañana'), findsOneWidget);
+    expect(find.text('Martes, 1 de diciembre, 2026'), findsOneWidget);
+
+    await tapText(tester, 'Ver detalle');
+
+    expect(scenario.detailIds, [12]);
+    expect(find.text('Detalle del servicio'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });

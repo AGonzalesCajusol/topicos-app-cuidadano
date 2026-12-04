@@ -116,17 +116,20 @@ void main() {
   late bool empty;
   late bool rated;
   late int requests;
+  late List<Uri> requestedUris;
 
   setUp(() {
     zoneId = 1;
     empty = false;
     rated = true;
     requests = 0;
+    requestedUris = [];
 
     api = ApiClient(
       baseUri: Uri.parse('https://example.com/api/v1/ciudadano'),
       client: MockClient((request) async {
         requests++;
+        requestedUris.add(request.url);
 
         expect(request.method, 'GET');
 
@@ -309,9 +312,85 @@ void main() {
       ),
     );
 
-    expect(find.text('Historial'), findsOneWidget);
+    expect(find.text('Historial de recorridos'), findsOneWidget);
     expect(find.text('5/5 · Calificado'), findsOneWidget);
     expect(find.byKey(const ValueKey('history-detail-15')), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('history offers clear date presets and queries last 30 days', (
+    tester,
+  ) async {
+    await mount(
+      tester,
+      Scaffold(
+        body: CitizenHistoryPage(
+          createController: (id) => deps.createHistoryController(id)!,
+        ),
+      ),
+    );
+
+    expect(find.byKey(const ValueKey('history-filter-button')), findsOneWidget);
+    expect(find.text('Todo'), findsNothing);
+    expect(find.text('Este mes'), findsNothing);
+    expect(find.text('Últimos 30 días'), findsNothing);
+    expect(find.text('Elegir un día'), findsNothing);
+    expect(find.text('Elegir un rango de fechas'), findsNothing);
+    expect(find.text('¿Buscas una próxima recolección?'), findsNothing);
+    expect(find.text('Ver próximas programaciones'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('history-filter-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Consultar recorridos por fecha'), findsOneWidget);
+    expect(find.text('Todo'), findsOneWidget);
+    expect(find.text('Este mes'), findsOneWidget);
+    expect(find.text('Últimos 30 días'), findsOneWidget);
+    expect(find.text('Elegir un mes'), findsOneWidget);
+    expect(find.text('Seleccionar día y ver recorridos'), findsOneWidget);
+    expect(find.text('Elegir un rango de fechas'), findsOneWidget);
+
+    await tester.tap(find.text('Últimos 30 días'));
+    await tester.pumpAndSettle();
+
+    final query = requestedUris.last.queryParameters;
+    final from = DateTime.parse(query['from']!);
+    final to = DateTime.parse(query['to']!);
+
+    expect(to.difference(from).inDays, 29);
+    final limaNow = DateTime.now().toUtc().subtract(const Duration(hours: 5));
+    final expectedToday = '${limaNow.year}-${limaNow.month.toString().padLeft(2, '0')}-${limaNow.day.toString().padLeft(2, '0')}';
+    expect(query['to'], expectedToday);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('history lets citizen choose a day and loads only that day', (
+    tester,
+  ) async {
+    await mount(
+      tester,
+      Scaffold(
+        body: CitizenHistoryPage(
+          createController: (id) => deps.createHistoryController(id)!,
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('history-filter-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Seleccionar día y ver recorridos'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Selecciona el día del recorrido'), findsOneWidget);
+
+    await tester.tap(find.text('Ver recorridos'));
+    await tester.pumpAndSettle();
+
+    final query = requestedUris.last.queryParameters;
+    expect(query['from'], isNotNull);
+    expect(query['to'], query['from']);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
