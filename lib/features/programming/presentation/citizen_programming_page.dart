@@ -1,7 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/navigation/app_routes.dart';
-
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_design.dart';
 
@@ -12,6 +13,79 @@ import 'widgets/programming_calendar.dart';
 import 'widgets/programming_card.dart';
 import 'widgets/programming_feedback.dart';
 import 'widgets/programming_view.dart';
+
+Future<void> _openStatusFilter(
+  BuildContext context,
+  ProgrammingController controller,
+) async {
+  var selected = controller.filter?.apiValue ?? 'all';
+
+  final result = await showModalBottomSheet<String>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (sheetContext) => StatefulBuilder(
+      builder: (context, setSheetState) {
+        Widget option(String value, String label, IconData icon) {
+          final active = selected == value;
+
+          return ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              icon,
+              color: active ? AppColors.primary : AppColors.textSecondary,
+            ),
+            title: Text(
+              label,
+              style: TextStyle(
+                fontWeight: active ? FontWeight.w800 : FontWeight.w500,
+              ),
+            ),
+            trailing: active
+                ? const Icon(Icons.check_circle, color: AppColors.primary)
+                : null,
+            onTap: () => setSheetState(() => selected = value),
+          );
+        }
+
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Filtrar programaciones',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Selecciona el estado que deseas consultar.',
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 12),
+              option('all', 'Todos los estados', Icons.layers_outlined),
+              for (final status in ProgrammingStatus.values)
+                option(status.apiValue, status.label, Icons.circle_outlined),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: () => Navigator.pop(sheetContext, selected),
+                child: const Text('Aplicar filtro'),
+              ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+
+  if (result == null || !controller.canRequest) return;
+
+  await controller.applyFilter(
+    result == 'all' ? null : ProgrammingStatus.fromApi(result),
+  );
+}
 
 class CitizenProgrammingPage extends StatelessWidget {
   const CitizenProgrammingPage({super.key, required this.createController});
@@ -26,6 +100,22 @@ class CitizenProgrammingPage extends StatelessWidget {
         final result = controller.result;
         final month = controller.month;
         final selected = controller.selectedDate;
+        final isTomorrow =
+            controller.viewMode == ProgrammingViewMode.tomorrow;
+        final isUpcoming =
+            controller.viewMode == ProgrammingViewMode.upcoming;
+
+        final displayItems = isUpcoming
+            ? controller.upcomingItems
+            : controller.selectedItems;
+
+        final sectionTitle = isUpcoming
+            ? 'Próximos servicios'
+            : isTomorrow
+            ? 'Programación de mañana'
+            : selected == null
+            ? 'Servicios programados'
+            : programmingDateLabel(selected);
 
         return Scaffold(
           backgroundColor: AppColors.background,
@@ -33,7 +123,7 @@ class CitizenProgrammingPage extends StatelessWidget {
             title: const Text('Programaciones'),
             actions: [
               IconButton(
-                tooltip: 'Actualizar calendario',
+                tooltip: 'Actualizar programaciones',
                 onPressed: controller.canRequest ? controller.refresh : null,
                 icon: const Icon(Icons.refresh),
               ),
@@ -75,14 +165,84 @@ class CitizenProgrammingPage extends StatelessWidget {
                         const SizedBox(height: 8),
                         Text(
                           result == null
-                              ? 'Consulta los servicios de tu sector.'
+                              ? 'Consulta las próximas recolecciones de tu sector.'
                               : result.zoneName,
                           style: const TextStyle(
                             color: AppColors.textSecondary,
                           ),
                         ),
-                        const SizedBox(height: 24),
-                        if (month != null)
+                        const SizedBox(height: 20),
+
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            ChoiceChip(
+                              avatar: const Icon(
+                                Icons.wb_sunny_outlined,
+                                size: 17,
+                              ),
+                              label: const Text('Mañana'),
+                              selected: isTomorrow,
+                              onSelected: controller.canRequest
+                                  ? (_) => unawaited(controller.loadTomorrow())
+                                  : null,
+                            ),
+                            ChoiceChip(
+                              avatar: const Icon(
+                                Icons.upcoming_outlined,
+                                size: 17,
+                              ),
+                              label: const Text('Próximas'),
+                              selected: isUpcoming,
+                              onSelected: controller.canRequest
+                                  ? (_) => unawaited(controller.loadUpcoming())
+                                  : null,
+                            ),
+                            ChoiceChip(
+                              avatar: const Icon(
+                                Icons.calendar_month_outlined,
+                                size: 17,
+                              ),
+                              label: const Text('Calendario'),
+                              selected:
+                                  controller.viewMode ==
+                                  ProgrammingViewMode.calendar,
+                              onSelected: controller.canRequest
+                                  ? (_) => unawaited(controller.showCalendar())
+                                  : null,
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        OutlinedButton.icon(
+                          onPressed: controller.canRequest
+                              ? () => _openStatusFilter(context, controller)
+                              : null,
+                          icon: const Icon(Icons.tune_rounded),
+                          label: Text(
+                            controller.filter == null
+                                ? 'Filtrar por estado'
+                                : 'Estado: ${controller.filter!.label}',
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            alignment: Alignment.centerLeft,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 13,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        ),
+
+                        if (month != null &&
+                            controller.viewMode ==
+                                ProgrammingViewMode.calendar) ...[
+                          const SizedBox(height: 20),
                           ProgrammingCalendar(
                             month: month,
                             selectedDate: selected,
@@ -96,6 +256,8 @@ class CitizenProgrammingPage extends StatelessWidget {
                                 ? controller.nextMonth
                                 : null,
                           ),
+                        ],
+
                         if (controller.status ==
                                 ProgrammingLoadStatus.initial ||
                             controller.isBusy) ...[
@@ -106,7 +268,7 @@ class CitizenProgrammingPage extends StatelessWidget {
                         ] else if (controller.error != null) ...[
                           const SizedBox(height: 16),
                           ProgrammingFeedback(
-                            title: 'No se pudo cargar el calendario',
+                            title: 'No se pudieron cargar las programaciones',
                             message: controller.error!.message,
                             icon: Icons.cloud_off_outlined,
                             onRetry: controller.canRequest
@@ -114,64 +276,41 @@ class CitizenProgrammingPage extends StatelessWidget {
                                 : null,
                           ),
                         ] else if (result != null) ...[
-                          const SizedBox(height: 20),
-                          DropdownButtonFormField<String>(
-                            initialValue: controller.filter?.apiValue ?? 'all',
-                            decoration: const InputDecoration(
-                              labelText: 'Filtrar por estado',
-                              prefixIcon: Icon(Icons.filter_list_rounded),
-                            ),
-                            items: [
-                              const DropdownMenuItem(
-                                value: 'all',
-                                child: Text('Todos los estados'),
-                              ),
-                              for (final status in ProgrammingStatus.values)
-                                DropdownMenuItem(
-                                  value: status.apiValue,
-                                  child: Text(status.label),
-                                ),
-                            ],
-                            onChanged: controller.canRequest
-                                ? (value) {
-                                    controller.applyFilter(
-                                      value == null || value == 'all'
-                                          ? null
-                                          : ProgrammingStatus.fromApi(value),
-                                    );
-                                  }
-                                : null,
-                          ),
                           const SizedBox(height: 24),
                           Text(
-                            selected == null
-                                ? 'Servicios programados'
-                                : programmingDateLabel(selected),
+                            sectionTitle,
                             style: const TextStyle(
-                              fontSize: 17,
+                              fontSize: 18,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            '${controller.selectedItems.length} '
-                            'servicios encontrados',
+                            isUpcoming
+                                ? 'Este mes y el siguiente · ${displayItems.length} servicios pendientes'
+                                : '${displayItems.length} servicios encontrados',
                             style: const TextStyle(
                               color: AppColors.textSecondary,
                               fontSize: 12,
                             ),
                           ),
                           const SizedBox(height: 16),
-                          if (controller.selectedItems.isEmpty)
-                            const ProgrammingFeedback(
-                              title: 'No hay servicios programados',
-                              message:
-                                  'Selecciona otra fecha o modifica '
-                                  'el filtro para consultar los servicios.',
+                          if (displayItems.isEmpty)
+                            ProgrammingFeedback(
+                              title: isTomorrow
+                                  ? 'No hay recolección programada para mañana'
+                                  : isUpcoming
+                                  ? 'No hay próximas programaciones'
+                                  : 'No hay servicios programados',
+                              message: isUpcoming
+                                  ? 'No encontramos servicios pendientes para este mes ni para el siguiente. Puedes revisar otros meses desde el calendario.'
+                                  : isTomorrow
+                                  ? 'No tienes servicios registrados para el día siguiente. Revisa el calendario para consultar otras fechas.'
+                                  : 'Selecciona otra fecha o modifica el filtro para consultar los servicios.',
                               icon: Icons.event_busy_outlined,
                             )
                           else
-                            for (final item in controller.selectedItems) ...[
+                            for (final item in displayItems) ...[
                               ProgrammingCard(
                                 programming: item,
                                 onTap: () => Navigator.of(context).pushNamed(
