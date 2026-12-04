@@ -28,7 +28,7 @@ Future<void> _openServicesFilter(
         decoration: BoxDecoration(
           color: Theme.of(sheetContext).colorScheme.surface,
           borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(28),
+            top: Radius.circular(24),
           ),
         ),
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -38,61 +38,57 @@ Future<void> _openServicesFilter(
           children: [
             Center(
               child: Container(
-                width: 42,
-                height: 5,
+                width: 40,
+                height: 4,
                 decoration: BoxDecoration(
                   color: AppColors.border,
                   borderRadius: BorderRadius.circular(99),
                 ),
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
             const Text(
-              '¿Qué servicios deseas consultar?',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              '¿Qué deseas consultar?',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
             ),
+            const SizedBox(height: 20),
+            const _FilterSectionTitle('PROGRAMACIONES'),
             const SizedBox(height: 6),
-            const Text(
-              'Puedes revisar lo que viene o consultar recorridos finalizados.',
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 12,
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 16),
-            _serviceFilterOption(
+            _serviceMenuItem(
               key: const ValueKey('services-filter-upcoming'),
-              icon: Icons.upcoming_rounded,
-              title: 'Próximas programaciones',
-              subtitle: 'Consulta las próximas fechas de recolección.',
+              icon: Icons.event_note_rounded,
+              title: 'Próximas',
+              subtitle: 'Todos los servicios pendientes',
               selected: isUpcoming,
               onTap: () => Navigator.of(sheetContext).pop('upcoming'),
             ),
-            const SizedBox(height: 8),
-            _serviceFilterOption(
+            _serviceMenuItem(
               key: const ValueKey('services-filter-tomorrow'),
               icon: Icons.wb_sunny_outlined,
-              title: 'Programación de mañana',
-              subtitle: 'Revisa los servicios programados para mañana.',
+              title: 'Mañana',
+              subtitle: 'Servicios programados para mañana',
               selected: isTomorrow,
               onTap: () => Navigator.of(sheetContext).pop('tomorrow'),
             ),
-            const SizedBox(height: 8),
-            _serviceFilterOption(
+            _serviceMenuItem(
               key: const ValueKey('services-filter-calendar'),
               icon: Icons.calendar_month_outlined,
-              title: 'Calendario',
-              subtitle: 'Explora las programaciones por fecha.',
+              title: 'Elegir una fecha',
+              subtitle: 'Consultar el calendario de recolección',
               selected: isCalendar,
               onTap: () => Navigator.of(sheetContext).pop('calendar'),
             ),
-            const SizedBox(height: 8),
-            _serviceFilterOption(
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 14),
+              child: Divider(height: 1),
+            ),
+            const _FilterSectionTitle('HISTORIAL'),
+            const SizedBox(height: 6),
+            _serviceMenuItem(
               key: const ValueKey('services-filter-history'),
               icon: Icons.history_rounded,
               title: 'Recorridos realizados',
-              subtitle: 'Filtra servicios finalizados por mes, día o fechas.',
+              subtitle: 'Servicios finalizados y filtros por fecha',
               selected: false,
               onTap: () => Navigator.of(sheetContext).pop('history'),
             ),
@@ -124,7 +120,29 @@ Future<void> _openServicesFilter(
   }
 }
 
-Widget _serviceFilterOption({
+class _FilterSectionTitle extends StatelessWidget {
+  const _FilterSectionTitle(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 12, bottom: 4),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: AppColors.textSecondary,
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 1,
+        ),
+      ),
+    );
+  }
+}
+
+Widget _serviceMenuItem({
   required Key key,
   required IconData icon,
   required String title,
@@ -133,26 +151,28 @@ Widget _serviceFilterOption({
   required VoidCallback onTap,
 }) {
   const accent = Color(0xFF166534);
-  const accentSoft = Color(0xFFDCFCE7);
 
   return ListTile(
     key: key,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
-      side: BorderSide(
-        color: selected ? const Color(0xFF86EFAC) : AppColors.border,
-      ),
-    ),
-    tileColor: selected ? accentSoft : null,
-    leading: Icon(icon, color: accent, size: 23),
+    dense: true,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    selected: selected,
+    selectedTileColor: const Color(0xFFDCFCE7),
+    leading: Icon(icon, color: selected ? accent : AppColors.textSecondary),
     title: Text(
       title,
-      style: const TextStyle(fontWeight: FontWeight.w700),
+      style: TextStyle(
+        fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+      ),
     ),
     subtitle: Text(subtitle),
     trailing: selected
-        ? const Icon(Icons.check_circle, color: accent)
-        : const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+        ? const Icon(Icons.check_circle_rounded, color: accent)
+        : const Icon(
+            Icons.chevron_right_rounded,
+            color: AppColors.textSecondary,
+          ),
     onTap: onTap,
   );
 }
