@@ -200,12 +200,6 @@ class CitizenHomePage extends StatelessWidget {
                           const SizedBox(height: 12),
                         ],
                       const SizedBox(height: 24),
-                      FilledButton(
-                        onPressed: () =>
-                            Navigator.of(context)
-                                .pushNamed(AppRoutes.programming),
-                        child: const Text('Mis programaciones'),
-                      ),
                       const SizedBox(height: 20),
                       const Text(
                         'Juntos construimos una ciudad más limpia.',
