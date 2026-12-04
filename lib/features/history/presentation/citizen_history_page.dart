@@ -12,6 +12,8 @@ import '../../programming/presentation/widgets/programming_feedback.dart';
 
 import '../application/history_controller.dart';
 
+enum _HistoryPeriod { all, thisMonth, last30Days, custom }
+
 class CitizenHistoryTab extends StatelessWidget {
   const CitizenHistoryTab({
     super.key,
@@ -54,22 +56,7 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
   bool _scheduled = false;
   bool _refreshOnActivate = false;
 
-  DateTime? _month;
-
-  static const _months = [
-    'Enero',
-    'Febrero',
-    'Marzo',
-    'Abril',
-    'Mayo',
-    'Junio',
-    'Julio',
-    'Agosto',
-    'Septiembre',
-    'Octubre',
-    'Noviembre',
-    'Diciembre',
-  ];
+  _HistoryPeriod _period = _HistoryPeriod.all;
 
   @override
   void initState() {
@@ -108,6 +95,11 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
     });
   }
 
+  DateTime _todayInLima() {
+    final now = DateTime.now().toUtc().subtract(const Duration(hours: 5));
+    return DateTime(now.year, now.month, now.day);
+  }
+
   String _date(DateTime date) {
     final month = date.month.toString().padLeft(2, '0');
     final day = date.day.toString().padLeft(2, '0');
@@ -115,30 +107,45 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
     return '${date.year}-$month-$day';
   }
 
-  Future<void> _selectMonth(DateTime month) async {
+  Future<void> _applyPeriod(_HistoryPeriod period) async {
     if (!_controller.canRequest) return;
 
-    setState(() {
-      _month = DateTime(month.year, month.month);
-    });
+    final today = _todayInLima();
+    setState(() => _period = period);
 
-    await _controller.loadList(
-      from: _date(DateTime(month.year, month.month)),
-      to: _date(DateTime(month.year, month.month + 1, 0)),
-    );
+    switch (period) {
+      case _HistoryPeriod.all:
+        await _controller.loadList();
+        break;
+      case _HistoryPeriod.thisMonth:
+        final firstDay = DateTime(today.year, today.month, 1);
+        await _controller.loadList(
+          from: _date(firstDay),
+          to: _date(today),
+        );
+        break;
+      case _HistoryPeriod.last30Days:
+        final firstDay = today.subtract(const Duration(days: 29));
+        await _controller.loadList(
+          from: _date(firstDay),
+          to: _date(today),
+        );
+        break;
+      case _HistoryPeriod.custom:
+        await _selectRange();
+        break;
+    }
   }
 
   Future<void> _selectRange() async {
-    final now = DateTime.now().toUtc().subtract(const Duration(hours: 5));
-
-    final today = DateTime(now.year, now.month, now.day);
+    final today = _todayInLima();
 
     final range = await showDateRangePicker(
       context: context,
       firstDate: DateTime(2000),
       lastDate: today,
-      helpText: 'Selecciona el intervalo',
-      saveText: 'Aplicar',
+      helpText: 'Busca recorridos finalizados entre dos fechas',
+      saveText: 'Ver recorridos',
       cancelText: 'Cancelar',
     );
 
@@ -146,78 +153,12 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
       return;
     }
 
-    setState(() => _month = null);
+    setState(() => _period = _HistoryPeriod.custom);
 
-    await _controller.loadList(from: _date(range.start), to: _date(range.end));
-  }
-
-  Future<void> _openFilters() async {
-    final selected = await showModalBottomSheet<String>(
-      context: context,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (sheetContext) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Filtrar historial',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Elige el periodo que deseas consultar.',
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 16),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.all_inclusive_rounded),
-              title: const Text('Todo el historial'),
-              subtitle: const Text('Mostrar todos los recorridos finalizados'),
-              trailing: _controller.from == null
-                  ? const Icon(Icons.check_circle, color: AppColors.primary)
-                  : null,
-              onTap: () => Navigator.pop(sheetContext, 'all'),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.calendar_month_rounded),
-              title: const Text('Este mes'),
-              subtitle: const Text('Consultar recorridos del mes actual'),
-              trailing: _month != null
-                  ? const Icon(Icons.check_circle, color: AppColors.primary)
-                  : null,
-              onTap: () => Navigator.pop(sheetContext, 'month'),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.date_range_rounded),
-              title: const Text('Rango personalizado'),
-              subtitle: const Text('Seleccionar fecha inicial y final'),
-              trailing: _month == null && _controller.from != null
-                  ? const Icon(Icons.check_circle, color: AppColors.primary)
-                  : null,
-              onTap: () => Navigator.pop(sheetContext, 'range'),
-            ),
-          ],
-        ),
-      ),
+    await _controller.loadList(
+      from: _date(range.start),
+      to: _date(range.end),
     );
-
-    if (!mounted || selected == null || !_controller.canRequest) return;
-
-    if (selected == 'all') {
-      setState(() => _month = null);
-      await _controller.loadList();
-    } else if (selected == 'month') {
-      final now = DateTime.now().toUtc().subtract(const Duration(hours: 5));
-      await _selectMonth(now);
-    } else if (selected == 'range') {
-      await _selectRange();
-    }
   }
 
   Future<void> _openDetail(int id) async {
@@ -265,7 +206,7 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                         children: [
                           const Expanded(
                             child: Text(
-                              'Actividad',
+                              'Historial de recorridos',
                               style: TextStyle(
                                 fontSize: 26,
                                 fontWeight: FontWeight.w800,
@@ -276,7 +217,7 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                             onPressed: () => Navigator.of(context)
                                 .pushNamed(AppRoutes.programming),
                             icon: const Icon(Icons.calendar_month_rounded),
-                            label: const Text('Programaciones'),
+                            label: const Text('Próximas'),
                           ),
                           IconButton(
                             tooltip: 'Actualizar historial',
@@ -324,101 +265,156 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
 
                       const SizedBox(height: 20),
 
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: _controller.canRequest
-                                  ? _openFilters
-                                  : null,
-                              icon: const Icon(Icons.tune_rounded),
-                              label: const Text('Filtrar recorridos'),
-                              style: OutlinedButton.styleFrom(
-                                alignment: Alignment.centerLeft,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 14,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
+                      Card(
+                        margin: EdgeInsets.zero,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const Text(
+                                '¿Qué recorridos quieres consultar?',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
-                            ),
+                              const SizedBox(height: 5),
+                              const Text(
+                                'Este historial incluye únicamente servicios finalizados.',
+                                style: TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 12,
+                                  height: 1.4,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  ChoiceChip(
+                                    label: const Text('Todo'),
+                                    selected: _period == _HistoryPeriod.all,
+                                    onSelected: _controller.canRequest
+                                        ? (_) => _applyPeriod(_HistoryPeriod.all)
+                                        : null,
+                                  ),
+                                  ChoiceChip(
+                                    label: const Text('Este mes'),
+                                    selected: _period == _HistoryPeriod.thisMonth,
+                                    onSelected: _controller.canRequest
+                                        ? (_) => _applyPeriod(_HistoryPeriod.thisMonth)
+                                        : null,
+                                  ),
+                                  ChoiceChip(
+                                    label: const Text('Últimos 30 días'),
+                                    selected: _period == _HistoryPeriod.last30Days,
+                                    onSelected: _controller.canRequest
+                                        ? (_) => _applyPeriod(_HistoryPeriod.last30Days)
+                                        : null,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              OutlinedButton.icon(
+                                onPressed: _controller.canRequest
+                                    ? _selectRange
+                                    : null,
+                                icon: const Icon(Icons.date_range_rounded),
+                                label: const Text('Elegir fechas'),
+                                style: OutlinedButton.styleFrom(
+                                  alignment: Alignment.centerLeft,
+                                ),
+                              ),
+                              if (_period != _HistoryPeriod.all) ...[
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.filter_alt_rounded,
+                                      size: 17,
+                                      color: AppColors.primary,
+                                    ),
+                                    const SizedBox(width: 7),
+                                    Expanded(
+                                      child: Text(
+                                        _period == _HistoryPeriod.thisMonth
+                                            ? 'Mostrando recorridos de este mes'
+                                            : _period == _HistoryPeriod.last30Days
+                                            ? 'Mostrando los últimos 30 días'
+                                            : 'Periodo: ${_controller.from} al ${_controller.to}',
+                                        style: const TextStyle(
+                                          color: AppColors.textSecondary,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: _controller.canRequest
+                                          ? () => _applyPeriod(_HistoryPeriod.all)
+                                          : null,
+                                      child: const Text('Limpiar'),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ],
                           ),
-                          const SizedBox(width: 10),
-                          IconButton.filledTonal(
-                            tooltip: 'Quitar filtros',
-                            onPressed: _controller.canRequest &&
-                                    _controller.from != null
-                                ? () {
-                                    setState(() => _month = null);
-                                    unawaited(_controller.loadList());
-                                  }
-                                : null,
-                            icon: const Icon(Icons.filter_alt_off_rounded),
-                          ),
-                        ],
+                        ),
                       ),
-                      if (_controller.from != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 10),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: Chip(
-                              avatar: const Icon(Icons.calendar_today, size: 16),
-                              label: Text(
-                                _month != null
-                                    ? '${_months[_month!.month - 1]} ${_month!.year}'
-                                    : '${_controller.from} — ${_controller.to}',
-                              ),
-                              onDeleted: _controller.canRequest
-                                  ? () {
-                                      setState(() => _month = null);
-                                      unawaited(_controller.loadList());
-                                    }
-                                  : null,
-                            ),
-                          ),
-                        ),
 
-                      if (_month != null)
-                        Row(
-                          children: [
-                            IconButton(
-                              onPressed: _controller.canRequest
-                                  ? () => _selectMonth(
-                                      DateTime(_month!.year, _month!.month - 1),
-                                    )
-                                  : null,
-                              icon: const Icon(Icons.chevron_left),
-                            ),
-                            Expanded(
-                              child: Text(
-                                '${_months[_month!.month - 1]} '
-                                '${_month!.year}',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
+                      const SizedBox(height: 16),
+
+                      Card(
+                        margin: EdgeInsets.zero,
+                        color: const Color(0xFFEFF6FF),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.event_available_rounded,
+                                color: Color(0xFF1D4ED8),
+                                size: 28,
+                              ),
+                              const SizedBox(width: 12),
+                              const Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '¿Buscas una próxima recolección?',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFF1E3A8A),
+                                      ),
+                                    ),
+                                    SizedBox(height: 4),
+                                    Text(
+                                      'Las futuras fechas están en Mis programaciones.',
+                                      style: TextStyle(
+                                        color: Color(0xFF1E40AF),
+                                        fontSize: 12,
+                                        height: 1.4,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ),
-                            IconButton(
-                              onPressed: _controller.canRequest
-                                  ? () => _selectMonth(
-                                      DateTime(_month!.year, _month!.month + 1),
-                                    )
-                                  : null,
-                              icon: const Icon(Icons.chevron_right),
-                            ),
-                          ],
-                        )
-                      else if (_controller.from != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: Text(
-                            '${_controller.from} a ${_controller.to}',
+                              IconButton(
+                                tooltip: 'Ver próximas programaciones',
+                                onPressed: () => Navigator.of(context)
+                                    .pushNamed(AppRoutes.programming),
+                                icon: const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  color: Color(0xFF1D4ED8),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
+                      ),
 
                       const SizedBox(height: 20),
 
