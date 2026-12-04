@@ -12,7 +12,7 @@ import '../../programming/presentation/widgets/programming_feedback.dart';
 
 import '../application/history_controller.dart';
 
-enum _HistoryPeriod { all, thisMonth, last30Days, custom }
+enum _HistoryPeriod { all, thisMonth, last30Days, day, custom }
 
 class CitizenHistoryTab extends StatelessWidget {
   const CitizenHistoryTab({
@@ -41,10 +41,12 @@ class CitizenHistoryPage extends StatefulWidget {
     super.key,
     required this.createController,
     this.active = true,
+    this.showTitle = true,
   });
 
   final HistoryController Function(int?) createController;
   final bool active;
+  final bool showTitle;
 
   @override
   State<CitizenHistoryPage> createState() => _CitizenHistoryPageState();
@@ -114,6 +116,10 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
       await _selectRange();
       return;
     }
+    if (period == _HistoryPeriod.day) {
+      await _selectDay();
+      return;
+    }
 
     final today = _todayInLima();
     setState(() => _period = period);
@@ -136,9 +142,29 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
           to: _date(today),
         );
         break;
+      case _HistoryPeriod.day:
       case _HistoryPeriod.custom:
         return;
     }
+  }
+
+  Future<void> _selectDay() async {
+    final today = _todayInLima();
+    final day = await showDatePicker(
+      context: context,
+      firstDate: DateTime(2000),
+      lastDate: today,
+      initialDate: today,
+      helpText: 'Selecciona el día del recorrido',
+      cancelText: 'Cancelar',
+      confirmText: 'Ver recorridos',
+    );
+
+    if (!mounted || day == null || !_controller.canRequest) return;
+
+    setState(() => _period = _HistoryPeriod.day);
+    final selectedDate = _date(day);
+    await _controller.loadList(from: selectedDate, to: selectedDate);
   }
 
   Future<void> _selectRange() async {
@@ -286,6 +312,26 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                 OutlinedButton.icon(
                   onPressed: _controller.canRequest
                       ? () => Navigator.of(sheetContext).pop(
+                            _HistoryPeriod.day,
+                          )
+                      : null,
+                  icon: const Icon(Icons.event_rounded),
+                  label: const Text('Elegir un día'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: accent,
+                    backgroundColor: accentSoft.withValues(alpha: 0.45),
+                    side: const BorderSide(color: Color(0xFF86EFAC)),
+                    minimumSize: const Size.fromHeight(48),
+                    alignment: Alignment.centerLeft,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: _controller.canRequest
+                      ? () => Navigator.of(sheetContext).pop(
                             _HistoryPeriod.custom,
                           )
                       : null,
@@ -363,7 +409,7 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(
+                      if (widget.showTitle) Row(
                         children: [
                           const Expanded(
                             child: Text(
@@ -493,10 +539,13 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                                       ? 'Mostrando recorridos de este mes'
                                       : _period == _HistoryPeriod.last30Days
                                           ? 'Mostrando los últimos 30 días'
-                                          : 'Periodo: ' +
-                                                (_controller.from ?? '—') +
-                                                ' al ' +
-                                                (_controller.to ?? '—'),
+                                          : _period == _HistoryPeriod.day
+                                              ? 'Recorridos del día ' +
+                                                    (_controller.from ?? '—')
+                                              : 'Periodo: ' +
+                                                    (_controller.from ?? '—') +
+                                                    ' al ' +
+                                                    (_controller.to ?? '—'),
                                   style: const TextStyle(
                                     color: Color(0xFF166534),
                                     fontSize: 12,
@@ -520,66 +569,6 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                       ],
 
                       const SizedBox(height: 16),
-
-                      Card(
-                        margin: EdgeInsets.zero,
-                        color: const Color(0xFFF0FDF4),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Row(
-                                children: [
-                                  const Icon(
-                                    Icons.event_available_rounded,
-                                    color: Color(0xFF16A34A),
-                                    size: 28,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  const Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          '¿Buscas una próxima recolección?',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.w800,
-                                            color: Color(0xFF14532D),
-                                          ),
-                                        ),
-                                        SizedBox(height: 4),
-                                        Text(
-                                          'Las futuras fechas están en Mis programaciones.',
-                                          style: TextStyle(
-                                            color: Color(0xFF166534),
-                                            fontSize: 12,
-                                            height: 1.4,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-                              FilledButton.icon(
-                                onPressed: () => Navigator.of(context)
-                                    .pushNamed(
-                                      AppRoutes.programming,
-                                      arguments: 'upcoming',
-                                    ),
-                                icon: const Icon(Icons.calendar_month_rounded),
-                                label: const Text('Ver próximas programaciones'),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: AppColors.primary,
-                                  foregroundColor: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
 
                       const SizedBox(height: 20),
 
