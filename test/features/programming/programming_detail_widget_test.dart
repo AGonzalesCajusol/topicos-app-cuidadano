@@ -81,14 +81,31 @@ class DetailWidgetScenario extends ProgrammingScenario {
 
   @override
   Future<http.Response> handle(http.Request request) async {
-    final historyMatch = RegExp(r'/historial/(\d+)
+    final historyMatch = RegExp(r'/historial/([0-9]+)')
+        .firstMatch(request.url.path);
+
+    if (historyMatch != null) {
+      final id = int.parse(historyMatch.group(1)!);
+      historyIds.add(id);
+
+      return http.Response(
+        jsonEncode(completedHistoryResponse(id: id, zoneId: zoneId)),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    }
+
+    final match = RegExp(r'/programaciones/([0-9]+)')
+        .firstMatch(request.url.path);
+
+    if (match == null) {
+      return super.handle(request);
+    }
 
     expect(request.method, 'GET');
-
     expect(request.headers['authorization'], 'Bearer test-token');
 
     final id = int.parse(match.group(1)!);
-
     detailIds.add(id);
 
     final json = failDetail
