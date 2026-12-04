@@ -366,6 +366,35 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('history lets citizen choose a day and loads only that day', (
+    tester,
+  ) async {
+    await mount(
+      tester,
+      Scaffold(
+        body: CitizenHistoryPage(
+          createController: (id) => deps.createHistoryController(id)!,
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('history-filter-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Seleccionar día y ver recorridos'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Selecciona el día del recorrido'), findsOneWidget);
+
+    await tester.tap(find.text('Ver recorridos'));
+    await tester.pumpAndSettle();
+
+    final query = requestedUris.last.queryParameters;
+    expect(query['from'], isNotNull);
+    expect(query['to'], query['from']);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('history detail shows historical map and rating', (tester) async {
     await mount(
       tester,
