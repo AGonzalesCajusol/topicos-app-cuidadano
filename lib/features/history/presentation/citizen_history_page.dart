@@ -151,6 +151,75 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
     await _controller.loadList(from: _date(range.start), to: _date(range.end));
   }
 
+  Future<void> _openFilters() async {
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Filtrar historial',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Elige el periodo que deseas consultar.',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 16),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.all_inclusive_rounded),
+              title: const Text('Todo el historial'),
+              subtitle: const Text('Mostrar todos los recorridos finalizados'),
+              trailing: _controller.from == null
+                  ? const Icon(Icons.check_circle, color: AppColors.primary)
+                  : null,
+              onTap: () => Navigator.pop(sheetContext, 'all'),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.calendar_month_rounded),
+              title: const Text('Este mes'),
+              subtitle: const Text('Consultar recorridos del mes actual'),
+              trailing: _month != null
+                  ? const Icon(Icons.check_circle, color: AppColors.primary)
+                  : null,
+              onTap: () => Navigator.pop(sheetContext, 'month'),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.date_range_rounded),
+              title: const Text('Rango personalizado'),
+              subtitle: const Text('Seleccionar fecha inicial y final'),
+              trailing: _month == null && _controller.from != null
+                  ? const Icon(Icons.check_circle, color: AppColors.primary)
+                  : null,
+              onTap: () => Navigator.pop(sheetContext, 'range'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (!mounted || selected == null || !_controller.canRequest) return;
+
+    if (selected == 'all') {
+      setState(() => _month = null);
+      await _controller.loadList();
+    } else if (selected == 'month') {
+      final now = DateTime.now().toUtc().subtract(const Duration(hours: 5));
+      await _selectMonth(now);
+    } else if (selected == 'range') {
+      await _selectRange();
+    }
+  }
+
   Future<void> _openDetail(int id) async {
     await Navigator.of(context)
         .pushNamed(AppRoutes.historyDetail, arguments: id);
@@ -249,43 +318,62 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
 
                       const SizedBox(height: 20),
 
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                      Row(
                         children: [
-                          ChoiceChip(
-                            label: const Text('Todos'),
-                            selected: _controller.from == null,
-                            onSelected: _controller.canRequest
-                                ? (_) {
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: _controller.canRequest
+                                  ? _openFilters
+                                  : null,
+                              icon: const Icon(Icons.tune_rounded),
+                              label: const Text('Filtrar recorridos'),
+                              style: OutlinedButton.styleFrom(
+                                alignment: Alignment.centerLeft,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 14,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          IconButton.filledTonal(
+                            tooltip: 'Quitar filtros',
+                            onPressed: _controller.canRequest &&
+                                    _controller.from != null
+                                ? () {
                                     setState(() => _month = null);
                                     unawaited(_controller.loadList());
                                   }
                                 : null,
-                          ),
-                          ChoiceChip(
-                            label: const Text('Por mes'),
-                            selected: _month != null,
-                            onSelected: _controller.canRequest
-                                ? (_) {
-                                    final now = DateTime.now().toUtc().subtract(
-                                      const Duration(hours: 5),
-                                    );
-
-                                    unawaited(_selectMonth(now));
-                                  }
-                                : null,
-                          ),
-                          ChoiceChip(
-                            label: const Text('Por fechas'),
-                            selected:
-                                _month == null && _controller.from != null,
-                            onSelected: _controller.canRequest
-                                ? (_) => unawaited(_selectRange())
-                                : null,
+                            icon: const Icon(Icons.filter_alt_off_rounded),
                           ),
                         ],
                       ),
+                      if (_controller.from != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Chip(
+                              avatar: const Icon(Icons.calendar_today, size: 16),
+                              label: Text(
+                                _month != null
+                                    ? '${_months[_month!.month - 1]} ${_month!.year}'
+                                    : '${_controller.from} — ${_controller.to}',
+                              ),
+                              onDeleted: _controller.canRequest
+                                  ? () {
+                                      setState(() => _month = null);
+                                      unawaited(_controller.loadList());
+                                    }
+                                  : null,
+                            ),
+                          ),
+                        ),
 
                       if (_month != null)
                         Row(
