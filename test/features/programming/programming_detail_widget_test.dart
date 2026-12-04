@@ -216,6 +216,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> tapHistoryTab(WidgetTester tester) async {
+    final tab = find.descendant(
+      of: find.byType(NavigationBar),
+      matching: find.text('Historial'),
+    );
+
+    await tester.tap(tab);
+    await tester.pumpAndSettle();
+  }
+
 
   testWidgets('home opens detail with selected programming id', (tester) async {
     await openApp(tester);
@@ -289,29 +299,27 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('services-filter-button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('¿Qué servicios deseas consultar?'), findsOneWidget);
+    expect(find.text('¿Qué deseas consultar?'), findsOneWidget);
     expect(find.text('PROGRAMACIONES'), findsOneWidget);
     expect(find.text('Próximas'), findsOneWidget);
     expect(find.text('Mañana'), findsOneWidget);
     expect(find.text('Elegir una fecha'), findsOneWidget);
-    expect(find.text('HISTORIAL'), findsOneWidget);
-    expect(find.text('Recorridos realizados'), findsOneWidget);
+    expect(find.text('HISTORIAL'), findsNothing);
+    expect(find.text('Recorridos realizados'), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('services-filter-history')));
+    await tester.pageBack();
     await tester.pumpAndSettle();
 
-    expect(find.text('Recorridos realizados'), findsOneWidget);
+    await tapHistoryTab(tester);
     expect(find.text('Recorridos finalizados'), findsOneWidget);
     expect(find.byKey(const ValueKey('history-filter-button')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('history-filter-button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Filtrar recorridos'), findsOneWidget);
+    expect(find.text('Consultar recorridos por fecha'), findsOneWidget);
     expect(find.text('Este mes'), findsOneWidget);
-    expect(find.text('Elegir un mes'), findsOneWidget);
-    expect(find.text('Elegir un día'), findsOneWidget);
-    expect(find.text('Elegir un rango de fechas'), findsOneWidget);
+    expect(find.text('Seleccionar día y ver recorridos'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
