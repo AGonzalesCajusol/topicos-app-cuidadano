@@ -83,7 +83,11 @@ abstract final class AppRouter {
     ),
 
     AppRoutes.programming: (context) => createProgrammingController != null
-        ? CitizenProgrammingPage(createController: createProgrammingController)
+        ? CitizenProgrammingPage(
+            createController: createProgrammingController,
+            showUpcomingInitially:
+                ModalRoute.of(context)?.settings.arguments == 'upcoming',
+          )
         : ProgrammingListPage(
             actions: [
               _action(
