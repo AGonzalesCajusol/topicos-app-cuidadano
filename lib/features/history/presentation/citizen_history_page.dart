@@ -494,9 +494,9 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                                       : _period == _HistoryPeriod.last30Days
                                           ? 'Mostrando los últimos 30 días'
                                           : 'Periodo: ' +
-                                                _controller.from +
+                                                (_controller.from ?? '—') +
                                                 ' al ' +
-                                                _controller.to,
+                                                (_controller.to ?? '—'),
                                   style: const TextStyle(
                                     color: Color(0xFF166534),
                                     fontSize: 12,
