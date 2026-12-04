@@ -12,7 +12,7 @@ import '../../programming/presentation/widgets/programming_feedback.dart';
 
 import '../application/history_controller.dart';
 
-enum _HistoryPeriod { all, thisMonth, last30Days, day, custom }
+enum _HistoryPeriod { all, thisMonth, last30Days, month, day, custom }
 
 class CitizenHistoryTab extends StatelessWidget {
   const CitizenHistoryTab({
@@ -116,6 +116,10 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
       await _selectRange();
       return;
     }
+    if (period == _HistoryPeriod.month) {
+      await _selectMonth();
+      return;
+    }
     if (period == _HistoryPeriod.day) {
       await _selectDay();
       return;
@@ -142,10 +146,37 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
           to: _date(today),
         );
         break;
+      case _HistoryPeriod.month:
       case _HistoryPeriod.day:
       case _HistoryPeriod.custom:
         return;
     }
+  }
+
+  Future<void> _selectMonth() async {
+    final today = _todayInLima();
+    final selected = await showDatePicker(
+      context: context,
+      firstDate: DateTime(2000),
+      lastDate: today,
+      initialDate: today,
+      helpText: 'Selecciona cualquier día del mes que deseas consultar',
+      cancelText: 'Cancelar',
+      confirmText: 'Ver mes',
+    );
+
+    if (!mounted || selected == null || !_controller.canRequest) return;
+
+    final firstDay = DateTime(selected.year, selected.month, 1);
+    final lastDay = selected.year == today.year && selected.month == today.month
+        ? today
+        : DateTime(selected.year, selected.month + 1, 0);
+
+    setState(() => _period = _HistoryPeriod.month);
+    await _controller.loadList(
+      from: _date(firstDay),
+      to: _date(lastDay),
+    );
   }
 
   Future<void> _selectDay() async {
@@ -309,6 +340,26 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                   ],
                 ),
                 const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  onPressed: _controller.canRequest
+                      ? () => Navigator.of(sheetContext).pop(
+                            _HistoryPeriod.month,
+                          )
+                      : null,
+                  icon: const Icon(Icons.calendar_month_rounded),
+                  label: const Text('Elegir un mes'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: accent,
+                    backgroundColor: accentSoft.withValues(alpha: 0.45),
+                    side: const BorderSide(color: Color(0xFF86EFAC)),
+                    minimumSize: const Size.fromHeight(48),
+                    alignment: Alignment.centerLeft,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
                 OutlinedButton.icon(
                   onPressed: _controller.canRequest
                       ? () => Navigator.of(sheetContext).pop(
@@ -539,10 +590,13 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                                       ? 'Mostrando recorridos de este mes'
                                       : _period == _HistoryPeriod.last30Days
                                           ? 'Mostrando los últimos 30 días'
-                                          : _period == _HistoryPeriod.day
-                                              ? 'Recorridos del día ' +
-                                                    (_controller.from ?? '—')
-                                              : 'Periodo: ' +
+                                          : _period == _HistoryPeriod.month
+                                              ? 'Recorridos del mes ' +
+                                                    (_controller.from?.substring(0, 7) ?? '—')
+                                              : _period == _HistoryPeriod.day
+                                                  ? 'Recorridos del día ' +
+                                                        (_controller.from ?? '—')
+                                                  : 'Periodo: ' +
                                                     (_controller.from ?? '—') +
                                                     ' al ' +
                                                     (_controller.to ?? '—'),
