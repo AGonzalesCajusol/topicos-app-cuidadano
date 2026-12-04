@@ -301,7 +301,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Recorridos realizados'), findsOneWidget);
-    expect(find.text('Tus recorridos'), findsOneWidget);
+    expect(find.text('Recorridos finalizados'), findsOneWidget);
     expect(find.byKey(const ValueKey('history-filter-button')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('history-filter-button')));
