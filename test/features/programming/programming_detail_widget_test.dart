@@ -281,6 +281,9 @@ void main() {
     );
     expect(find.text('Programación de mañana'), findsNothing);
 
+    expect(find.byTooltip('Filtrar servicios'), findsOneWidget);
+    expect(find.text('Filtrar'), findsNothing);
+
     await tester.tap(find.byKey(const ValueKey('services-filter-button')));
     await tester.pumpAndSettle();
 
