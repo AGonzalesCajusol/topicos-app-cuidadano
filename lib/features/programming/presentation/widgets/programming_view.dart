@@ -31,11 +31,23 @@ class _ProgrammingViewState extends State<ProgrammingView> {
   late final ProgrammingController _controller;
 
   bool _scheduled = false;
+  bool _refreshOnActivate = false;
 
   @override
   void initState() {
     super.initState();
     _controller = widget.createController();
+  }
+
+  @override
+  void didUpdateWidget(covariant ProgrammingView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (widget.active &&
+        !oldWidget.active &&
+        _controller.status != ProgrammingLoadStatus.initial) {
+      _refreshOnActivate = true;
+    }
   }
 
   void _scheduleInitialLoad() {
@@ -71,11 +83,17 @@ class _ProgrammingViewState extends State<ProgrammingView> {
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {
-        if (visible &&
-            widget.active &&
-            _controller.canRequest &&
-            _controller.status == ProgrammingLoadStatus.initial) {
-          _scheduleInitialLoad();
+        if (visible && widget.active && _controller.canRequest) {
+          if (_controller.status == ProgrammingLoadStatus.initial) {
+            _scheduleInitialLoad();
+          } else if (_refreshOnActivate && ! _controller.isBusy) {
+            _refreshOnActivate = false;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && widget.active && _controller.canRequest) {
+                unawaited(_controller.refresh());
+              }
+            });
+          }
         }
 
         return widget.builder(context, _controller);
