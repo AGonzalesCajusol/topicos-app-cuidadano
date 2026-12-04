@@ -18,6 +18,8 @@ Future<void> _openServicesFilter(
   BuildContext context,
   ProgrammingController controller, {
   required bool isUpcoming,
+  required bool isTomorrow,
+  required bool isCalendar,
 }) async {
   const accent = Color(0xFF166534);
   const accentSoft = Color(0xFFDCFCE7);
@@ -64,50 +66,43 @@ Future<void> _openServicesFilter(
               ),
             ),
             const SizedBox(height: 16),
-            ListTile(
+            _serviceFilterOption(
+              context: sheetContext,
               key: const ValueKey('services-filter-upcoming'),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: BorderSide(
-                  color: isUpcoming
-                      ? const Color(0xFF86EFAC)
-                      : AppColors.border,
-                ),
-              ),
-              tileColor: isUpcoming ? accentSoft : null,
-              leading: const Icon(
-                Icons.upcoming_rounded,
-                color: accent,
-              ),
-              title: const Text(
-                'Próximas programaciones',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-              subtitle: const Text('Consulta las próximas fechas de recolección.'),
-              trailing: isUpcoming
-                  ? const Icon(Icons.check_circle, color: accent)
-                  : null,
+              icon: Icons.upcoming_rounded,
+              title: 'Próximas programaciones',
+              subtitle: 'Consulta las próximas fechas de recolección.',
+              selected: isUpcoming,
               onTap: () => Navigator.of(sheetContext).pop('upcoming'),
             ),
-            const SizedBox(height: 10),
-            ListTile(
+            const SizedBox(height: 8),
+            _serviceFilterOption(
+              context: sheetContext,
+              key: const ValueKey('services-filter-tomorrow'),
+              icon: Icons.wb_sunny_outlined,
+              title: 'Programación de mañana',
+              subtitle: 'Revisa los servicios programados para mañana.',
+              selected: isTomorrow,
+              onTap: () => Navigator.of(sheetContext).pop('tomorrow'),
+            ),
+            const SizedBox(height: 8),
+            _serviceFilterOption(
+              context: sheetContext,
+              key: const ValueKey('services-filter-calendar'),
+              icon: Icons.calendar_month_outlined,
+              title: 'Calendario',
+              subtitle: 'Explora las programaciones por fecha.',
+              selected: isCalendar,
+              onTap: () => Navigator.of(sheetContext).pop('calendar'),
+            ),
+            const SizedBox(height: 8),
+            _serviceFilterOption(
+              context: sheetContext,
               key: const ValueKey('services-filter-history'),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: AppColors.border),
-              ),
-              leading: const Icon(
-                Icons.history_rounded,
-                color: accent,
-              ),
-              title: const Text(
-                'Recorridos realizados',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-              subtitle: const Text(
-                'Filtra servicios finalizados por mes, día o fechas.',
-              ),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              icon: Icons.history_rounded,
+              title: 'Recorridos realizados',
+              subtitle: 'Filtra servicios finalizados por mes, día o fechas.',
+              selected: false,
               onTap: () => Navigator.of(sheetContext).pop('history'),
             ),
           ],
@@ -123,9 +118,57 @@ Future<void> _openServicesFilter(
     return;
   }
 
-  if (result == 'upcoming' && !isUpcoming && controller.canRequest) {
-    await controller.loadUpcoming();
+  if (!controller.canRequest) return;
+
+  switch (result) {
+    case 'upcoming':
+      if (!isUpcoming) await controller.loadUpcoming();
+      break;
+    case 'tomorrow':
+      if (!isTomorrow) await controller.loadTomorrow();
+      break;
+    case 'calendar':
+      if (!isCalendar) await controller.showCalendar();
+      break;
   }
+}
+
+Widget _serviceFilterOption({
+  required BuildContext context,
+  required Key key,
+  required IconData icon,
+  required String title,
+  required String subtitle,
+  required bool selected,
+  required VoidCallback onTap,
+}) {
+  const accent = Color(0xFF166534);
+  const accentSoft = Color(0xFFDCFCE7);
+
+  return ListTile(
+    key: key,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+      side: BorderSide(
+        color: selected ? const Color(0xFF86EFAC) : AppColors.border,
+      ),
+    ),
+    tileColor: selected ? accentSoft : null,
+    leading: const Icon(Icons.circle, color: accent, size: 10),
+    title: Row(
+      children: [
+        Expanded(
+          child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        ),
+        Icon(icon, color: accent),
+      ],
+    ),
+    subtitle: Text(subtitle),
+    trailing: selected
+        ? const Icon(Icons.check_circle, color: accent)
+        : null,
+    onTap: onTap,
+  );
 }
 
 class CitizenProgrammingPage extends StatelessWidget {
@@ -171,25 +214,7 @@ class CitizenProgrammingPage extends StatelessWidget {
           backgroundColor: AppColors.background,
           appBar: AppBar(
             title: Text(showUpcomingInitially ? 'Servicios' : 'Programaciones'),
-            actions: [
-              IconButton(
-                key: const ValueKey('services-filter-button'),
-                tooltip: 'Filtrar servicios',
-                onPressed: controller.canRequest
-                    ? () => _openServicesFilter(
-                          context,
-                          controller,
-                          isUpcoming: isUpcoming,
-                        )
-                    : null,
-                icon: const Icon(Icons.filter_list_rounded),
-              ),
-              IconButton(
-                tooltip: 'Actualizar programaciones',
-                onPressed: controller.canRequest ? controller.refresh : null,
-                icon: const Icon(Icons.refresh),
-              ),
-            ],
+            actions: const [],
           ),
           body: SafeArea(
             top: false,
@@ -216,13 +241,50 @@ class CitizenProgrammingPage extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        Text(
-                          'Planifica tu día.',
-                          style: Theme.of(context).textTheme.headlineMedium
-                              ?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.textPrimary,
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Planifica tu día.',
+                                style: Theme.of(context).textTheme.headlineMedium
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.textPrimary,
+                                    ),
                               ),
+                            ),
+                            Material(
+                              color: const Color(0xFF166534),
+                              borderRadius: BorderRadius.circular(14),
+                              child: IconButton(
+                                key: const ValueKey('services-filter-button'),
+                                tooltip: 'Abrir filtros de servicios',
+                                onPressed: controller.canRequest
+                                    ? () => _openServicesFilter(
+                                          context,
+                                          controller,
+                                          isUpcoming: isUpcoming,
+                                          isTomorrow: isTomorrow,
+                                          isCalendar: controller.viewMode ==
+                                              ProgrammingViewMode.calendar,
+                                        )
+                                    : null,
+                                icon: const Icon(
+                                  Icons.filter_list_rounded,
+                                  color: Colors.white,
+                                  size: 25,
+                                ),
+                                style: IconButton.styleFrom(
+                                  backgroundColor: const Color(0xFF166534),
+                                  foregroundColor: Colors.white,
+                                  fixedSize: const Size(50, 50),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 8),
                         Text(
@@ -235,51 +297,9 @@ class CitizenProgrammingPage extends StatelessWidget {
                         ),
                         const SizedBox(height: 20),
 
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            ChoiceChip(
-                              avatar: const Icon(
-                                Icons.wb_sunny_outlined,
-                                size: 17,
-                              ),
-                              label: const Text('Mañana'),
-                              selected: isTomorrow,
-                              onSelected: controller.canRequest
-                                  ? (_) => unawaited(controller.loadTomorrow())
-                                  : null,
-                            ),
-                            ChoiceChip(
-                              avatar: const Icon(
-                                Icons.upcoming_outlined,
-                                size: 17,
-                              ),
-                              label: const Text('Próximas'),
-                              selected: isUpcoming,
-                              onSelected: controller.canRequest
-                                  ? (_) => unawaited(controller.loadUpcoming())
-                                  : null,
-                            ),
-                            ChoiceChip(
-                              avatar: const Icon(
-                                Icons.calendar_month_outlined,
-                                size: 17,
-                              ),
-                              label: const Text('Calendario'),
-                              selected:
-                                  controller.viewMode ==
-                                  ProgrammingViewMode.calendar,
-                              onSelected: controller.canRequest
-                                  ? (_) => unawaited(controller.showCalendar())
-                                  : null,
-                            ),
-                          ],
-                        ),
-
                         const SizedBox(height: 12),
 
-                        if (month != null &&
+                                                if (month != null &&
                             controller.viewMode ==
                                 ProgrammingViewMode.calendar) ...[
                           const SizedBox(height: 20),
