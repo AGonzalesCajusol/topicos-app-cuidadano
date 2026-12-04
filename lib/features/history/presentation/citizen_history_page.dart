@@ -161,6 +161,163 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
     );
   }
 
+  Future<void> _showFilters() async {
+    if (!_controller.canRequest) return;
+
+    final selectedPeriod = await showModalBottomSheet<_HistoryPeriod>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        final isDark = Theme.of(sheetContext).brightness == Brightness.dark;
+        final sheetColor = Theme.of(sheetContext).colorScheme.surface;
+        const accent = Color(0xFF166534);
+        const accentSoft = Color(0xFFDCFCE7);
+
+        Widget periodChip(String label, _HistoryPeriod period) {
+          final selected = _period == period;
+          return ChoiceChip(
+            label: Text(label),
+            selected: selected,
+            showCheckmark: true,
+            onSelected: _controller.canRequest
+                ? (_) => Navigator.of(sheetContext).pop(period)
+                : null,
+            selectedColor: accentSoft,
+            backgroundColor: sheetColor,
+            side: BorderSide(
+              color: selected ? const Color(0xFF22A06B) : AppColors.border,
+              width: selected ? 1.4 : 1,
+            ),
+            labelStyle: TextStyle(
+              color: selected
+                  ? accent
+                  : (isDark ? Colors.white70 : AppColors.textPrimary),
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          );
+        }
+
+        return Container(
+          decoration: BoxDecoration(
+            color: sheetColor,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(28),
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 42,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: AppColors.border,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: accentSoft,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(
+                        Icons.filter_alt_rounded,
+                        color: accent,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Filtrar recorridos',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          SizedBox(height: 3),
+                          Text(
+                            'Elige el periodo que deseas consultar.',
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Cerrar filtros',
+                      onPressed: () => Navigator.of(sheetContext).pop(),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Wrap(
+                  spacing: 9,
+                  runSpacing: 9,
+                  children: [
+                    periodChip('Todo', _HistoryPeriod.all),
+                    periodChip('Este mes', _HistoryPeriod.thisMonth),
+                    periodChip('Últimos 30 días', _HistoryPeriod.last30Days),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  onPressed: _controller.canRequest
+                      ? () => Navigator.of(sheetContext).pop(
+                            _HistoryPeriod.custom,
+                          )
+                      : null,
+                  icon: const Icon(Icons.date_range_rounded),
+                  label: const Text('Elegir un rango de fechas'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: accent,
+                    backgroundColor: accentSoft.withValues(alpha: 0.45),
+                    side: const BorderSide(color: Color(0xFF86EFAC)),
+                    minimumSize: const Size.fromHeight(48),
+                    alignment: Alignment.centerLeft,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'El historial solo muestra servicios que ya finalizaron.',
+                  style: TextStyle(
+                    color: isDark ? Colors.white60 : AppColors.textSecondary,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (selectedPeriod != null && mounted) {
+      await _applyPeriod(selectedPeriod);
+    }
+  }
+
   Future<void> _openDetail(int id) async {
     await Navigator.of(context)
         .pushNamed(AppRoutes.historyDetail, arguments: id);
@@ -259,104 +416,99 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
 
                       const SizedBox(height: 20),
 
-                      Card(
-                        margin: EdgeInsets.zero,
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              const Text(
-                                '¿Qué recorridos quieres consultar?',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 5),
-                              const Text(
-                                'Este historial incluye únicamente servicios finalizados.',
-                                style: TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 12,
-                                  height: 1.4,
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: [
-                                  ChoiceChip(
-                                    label: const Text('Todo'),
-                                    selected: _period == _HistoryPeriod.all,
-                                    onSelected: _controller.canRequest
-                                        ? (_) => _applyPeriod(_HistoryPeriod.all)
-                                        : null,
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Tus recorridos',
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
                                   ),
-                                  ChoiceChip(
-                                    label: const Text('Este mes'),
-                                    selected: _period == _HistoryPeriod.thisMonth,
-                                    onSelected: _controller.canRequest
-                                        ? (_) => _applyPeriod(_HistoryPeriod.thisMonth)
-                                        : null,
-                                  ),
-                                  ChoiceChip(
-                                    label: const Text('Últimos 30 días'),
-                                    selected: _period == _HistoryPeriod.last30Days,
-                                    onSelected: _controller.canRequest
-                                        ? (_) => _applyPeriod(_HistoryPeriod.last30Days)
-                                        : null,
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              OutlinedButton.icon(
-                                onPressed: _controller.canRequest
-                                    ? _selectRange
-                                    : null,
-                                icon: const Icon(Icons.date_range_rounded),
-                                label: const Text('Elegir fechas'),
-                                style: OutlinedButton.styleFrom(
-                                  alignment: Alignment.centerLeft,
                                 ),
-                              ),
-                              if (_period != _HistoryPeriod.all) ...[
-                                const SizedBox(height: 8),
-                                Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.filter_alt_rounded,
-                                      size: 17,
-                                      color: AppColors.primary,
-                                    ),
-                                    const SizedBox(width: 7),
-                                    Expanded(
-                                      child: Text(
-                                        _period == _HistoryPeriod.thisMonth
-                                            ? 'Mostrando recorridos de este mes'
-                                            : _period == _HistoryPeriod.last30Days
-                                            ? 'Mostrando los últimos 30 días'
-                                            : 'Periodo: ${_controller.from} al ${_controller.to}',
-                                        style: const TextStyle(
-                                          color: AppColors.textSecondary,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                    ),
-                                    TextButton(
-                                      onPressed: _controller.canRequest
-                                          ? () => _applyPeriod(_HistoryPeriod.all)
-                                          : null,
-                                      child: const Text('Limpiar'),
-                                    ),
-                                  ],
+                                SizedBox(height: 3),
+                                Text(
+                                  'Consulta tu historial por periodo.',
+                                  style: TextStyle(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 12,
+                                  ),
                                 ),
                               ],
+                            ),
+                          ),
+                          FilledButton.tonalIcon(
+                            key: const ValueKey('history-filter-button'),
+                            onPressed: _controller.canRequest ? _showFilters : null,
+                            icon: const Icon(Icons.tune_rounded, size: 18),
+                            label: const Text('Filtrar'),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFFDCFCE7),
+                              foregroundColor: const Color(0xFF166534),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 15,
+                                vertical: 12,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (_period != _HistoryPeriod.all) ...[
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 9,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF0FDF4),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: const Color(0xFFBBF7D0),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.filter_alt_rounded,
+                                size: 17,
+                                color: Color(0xFF166534),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _period == _HistoryPeriod.thisMonth
+                                      ? 'Mostrando recorridos de este mes'
+                                      : _period == _HistoryPeriod.last30Days
+                                          ? 'Mostrando los últimos 30 días'
+                                          : 'Periodo: ' + _controller.from + ' al ' + _controller.to,
+                                  style: const TextStyle(
+                                    color: Color(0xFF166534),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _controller.canRequest
+                                    ? () => _applyPeriod(_HistoryPeriod.all)
+                                    : null,
+                                style: TextButton.styleFrom(
+                                  foregroundColor: const Color(0xFF166534),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                                child: const Text('Quitar'),
+                              ),
                             ],
                           ),
                         ),
-                      ),
+                      ],
 
                       const SizedBox(height: 16),
 
