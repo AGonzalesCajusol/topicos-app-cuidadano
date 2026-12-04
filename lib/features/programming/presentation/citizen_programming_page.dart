@@ -5,8 +5,6 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_design.dart';
 
 import '../application/programming_controller.dart';
-import '../data/models/programming_models.dart';
-
 import 'widgets/programming_calendar.dart';
 import 'widgets/programming_card.dart';
 import 'widgets/programming_feedback.dart';
@@ -263,7 +261,7 @@ class CitizenProgrammingPage extends StatelessWidget {
                               borderRadius: BorderRadius.circular(14),
                               child: IconButton(
                                 key: const ValueKey('services-filter-button'),
-                                tooltip: 'Abrir filtros de servicios',
+                                tooltip: 'Elegir qué consultar',
                                 onPressed: controller.canRequest
                                     ? () => _openServicesFilter(
                                           context,
