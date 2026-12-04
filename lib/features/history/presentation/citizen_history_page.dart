@@ -622,8 +622,6 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                         ),
                       ],
 
-                      const SizedBox(height: 16),
-
                       const SizedBox(height: 20),
 
                       if (_controller.accessLost)
