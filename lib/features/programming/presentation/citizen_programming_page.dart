@@ -76,20 +76,6 @@ Future<void> _openServicesFilter(
               selected: isCalendar,
               onTap: () => Navigator.of(sheetContext).pop('calendar'),
             ),
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 14),
-              child: Divider(height: 1),
-            ),
-            const _FilterSectionTitle('HISTORIAL'),
-            const SizedBox(height: 6),
-            _serviceMenuItem(
-              key: const ValueKey('services-filter-history'),
-              icon: Icons.history_rounded,
-              title: 'Recorridos realizados',
-              subtitle: 'Servicios finalizados y filtros por fecha',
-              selected: false,
-              onTap: () => Navigator.of(sheetContext).pop('history'),
-            ),
           ],
         ),
       );
@@ -97,11 +83,6 @@ Future<void> _openServicesFilter(
   );
 
   if (!context.mounted || result == null) return;
-
-  if (result == 'history') {
-    await Navigator.of(context, rootNavigator: true).pushNamed(AppRoutes.history);
-    return;
-  }
 
   if (!controller.canRequest) return;
 
