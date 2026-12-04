@@ -86,7 +86,7 @@ class _ProgrammingViewState extends State<ProgrammingView> {
         if (visible && widget.active && _controller.canRequest) {
           if (_controller.status == ProgrammingLoadStatus.initial) {
             _scheduleInitialLoad();
-          } else if (_refreshOnActivate && ! _controller.isBusy) {
+          } else if (_refreshOnActivate && !_controller.isBusy) {
             _refreshOnActivate = false;
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted && widget.active && _controller.canRequest) {
