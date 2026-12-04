@@ -343,12 +343,12 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('history-filter-button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Filtrar recorridos'), findsOneWidget);
+    expect(find.text('Consultar recorridos por fecha'), findsOneWidget);
     expect(find.text('Todo'), findsOneWidget);
     expect(find.text('Este mes'), findsOneWidget);
     expect(find.text('Últimos 30 días'), findsOneWidget);
     expect(find.text('Elegir un mes'), findsOneWidget);
-    expect(find.text('Elegir un día'), findsOneWidget);
+    expect(find.text('Seleccionar día y ver recorridos'), findsOneWidget);
     expect(find.text('Elegir un rango de fechas'), findsOneWidget);
 
     await tester.tap(find.text('Últimos 30 días'));
