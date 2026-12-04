@@ -281,14 +281,18 @@ void main() {
     );
     expect(find.text('Programación de mañana'), findsNothing);
 
-    expect(find.byTooltip('Filtrar servicios'), findsOneWidget);
-    expect(find.text('Filtrar'), findsNothing);
+    expect(find.byTooltip('Abrir filtros de servicios'), findsOneWidget);
+    expect(find.text('Mañana'), findsNothing);
+    expect(find.text('Próximas'), findsNothing);
+    expect(find.text('Calendario'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('services-filter-button')));
     await tester.pumpAndSettle();
 
     expect(find.text('¿Qué servicios deseas consultar?'), findsOneWidget);
     expect(find.text('Próximas programaciones'), findsOneWidget);
+    expect(find.text('Programación de mañana'), findsOneWidget);
+    expect(find.text('Calendario'), findsOneWidget);
     expect(find.text('Recorridos realizados'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('services-filter-history')));
@@ -316,7 +320,10 @@ void main() {
     await openApp(tester);
 
     await tapActivityTab(tester);
-    await tapText(tester, 'Calendario');
+    await tester.tap(find.byKey(const ValueKey('services-filter-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('services-filter-calendar')));
+    await tester.pumpAndSettle();
 
     final next = find.byTooltip('Mes siguiente');
 
@@ -349,7 +356,10 @@ void main() {
   ) async {
     await openApp(tester);
     await tapActivityTab(tester);
-    await tapText(tester, 'Mañana');
+    await tester.tap(find.byKey(const ValueKey('services-filter-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('services-filter-tomorrow')));
+    await tester.pumpAndSettle();
 
     expect(find.text('Programación de mañana'), findsOneWidget);
     expect(find.text('Martes, 1 de diciembre, 2026'), findsOneWidget);
