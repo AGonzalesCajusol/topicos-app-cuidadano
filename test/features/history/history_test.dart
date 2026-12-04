@@ -335,9 +335,10 @@ void main() {
     expect(find.text('Todo'), findsNothing);
     expect(find.text('Este mes'), findsNothing);
     expect(find.text('Últimos 30 días'), findsNothing);
+    expect(find.text('Elegir un día'), findsNothing);
     expect(find.text('Elegir un rango de fechas'), findsNothing);
-    expect(find.text('¿Buscas una próxima recolección?'), findsOneWidget);
-    expect(find.text('Ver próximas programaciones'), findsOneWidget);
+    expect(find.text('¿Buscas una próxima recolección?'), findsNothing);
+    expect(find.text('Ver próximas programaciones'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('history-filter-button')));
     await tester.pumpAndSettle();
