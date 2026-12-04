@@ -365,44 +365,51 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                         color: const Color(0xFFEFF6FF),
                         child: Padding(
                           padding: const EdgeInsets.all(16),
-                          child: Row(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              const Icon(
-                                Icons.event_available_rounded,
-                                color: Color(0xFF1D4ED8),
-                                size: 28,
-                              ),
-                              const SizedBox(width: 12),
-                              const Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      '¿Buscas una próxima recolección?',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        color: Color(0xFF1E3A8A),
-                                      ),
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.event_available_rounded,
+                                    color: Color(0xFF1D4ED8),
+                                    size: 28,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  const Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '¿Buscas una próxima recolección?',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            color: Color(0xFF1E3A8A),
+                                          ),
+                                        ),
+                                        SizedBox(height: 4),
+                                        Text(
+                                          'Las futuras fechas están en Mis programaciones.',
+                                          style: TextStyle(
+                                            color: Color(0xFF1E40AF),
+                                            fontSize: 12,
+                                            height: 1.4,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    SizedBox(height: 4),
-                                    Text(
-                                      'Las futuras fechas están en Mis programaciones.',
-                                      style: TextStyle(
-                                        color: Color(0xFF1E40AF),
-                                        fontSize: 12,
-                                        height: 1.4,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
-                              IconButton(
-                                tooltip: 'Ver próximas programaciones',
+                              const SizedBox(height: 12),
+                              FilledButton.icon(
                                 onPressed: () => Navigator.of(context)
                                     .pushNamed(AppRoutes.programming),
-                                icon: const Icon(
-                                  Icons.arrow_forward_rounded,
-                                  color: Color(0xFF1D4ED8),
+                                icon: const Icon(Icons.calendar_month_rounded),
+                                label: const Text('Ver próximas programaciones'),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: const Color(0xFF1D4ED8),
+                                  foregroundColor: Colors.white,
                                 ),
                               ),
                             ],
