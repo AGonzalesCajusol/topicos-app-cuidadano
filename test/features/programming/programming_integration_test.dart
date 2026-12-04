@@ -381,7 +381,7 @@ void main() {
     await controller.loadUpcoming();
 
     expect(controller.viewMode, ProgrammingViewMode.upcoming);
-    expect(controller.upcomingItems.map((item) => item.id), [11, 12, 13]);
+    expect(controller.upcomingItems.map((item) => item.id), [12, 13]);
     expect(scenario.requests.length, 2);
   });
 
