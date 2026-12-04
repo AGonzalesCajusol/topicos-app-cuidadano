@@ -404,7 +404,7 @@ class _CitizenHistoryPageState extends State<CitizenHistoryPage> {
                               const SizedBox(height: 12),
                               FilledButton.icon(
                                 onPressed: () => Navigator.of(context)
-                                    .pushNamed(AppRoutes.programming),
+                                    .pushNamed(AppRoutes.programming, arguments: 'upcoming'),
                                 icon: const Icon(Icons.calendar_month_rounded),
                                 label: const Text('Ver próximas programaciones'),
                                 style: FilledButton.styleFrom(
