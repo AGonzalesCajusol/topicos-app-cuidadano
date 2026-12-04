@@ -116,17 +116,20 @@ void main() {
   late bool empty;
   late bool rated;
   late int requests;
+  late List<Uri> requestedUris;
 
   setUp(() {
     zoneId = 1;
     empty = false;
     rated = true;
     requests = 0;
+    requestedUris = [];
 
     api = ApiClient(
       baseUri: Uri.parse('https://example.com/api/v1/ciudadano'),
       client: MockClient((request) async {
         requests++;
+        requestedUris.add(request.url);
 
         expect(request.method, 'GET');
 
@@ -312,6 +315,38 @@ void main() {
     expect(find.text('Historial de recorridos'), findsOneWidget);
     expect(find.text('5/5 · Calificado'), findsOneWidget);
     expect(find.byKey(const ValueKey('history-detail-15')), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('history offers clear date presets and queries last 30 days', (
+    tester,
+  ) async {
+    await mount(
+      tester,
+      Scaffold(
+        body: CitizenHistoryPage(
+          createController: (id) => deps.createHistoryController(id)!,
+        ),
+      ),
+    );
+
+    expect(find.text('¿Qué recorridos quieres consultar?'), findsOneWidget);
+    expect(find.text('Todo'), findsOneWidget);
+    expect(find.text('Este mes'), findsOneWidget);
+    expect(find.text('Últimos 30 días'), findsOneWidget);
+    expect(find.text('Elegir fechas'), findsOneWidget);
+    expect(find.text('¿Buscas una próxima recolección?'), findsOneWidget);
+
+    await tester.tap(find.text('Últimos 30 días'));
+    await tester.pumpAndSettle();
+
+    final query = requestedUris.last.queryParameters;
+    final from = DateTime.parse(query['from']!);
+    final to = DateTime.parse(query['to']!);
+
+    expect(to.difference(from).inDays, 29);
+    expect(to.isAfter(DateTime.now().toUtc().subtract(const Duration(hours: 5))), isFalse);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
