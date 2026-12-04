@@ -355,7 +355,7 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
             NavigationDestination(
               icon: Icon(Icons.history_outlined),
               selectedIcon: Icon(Icons.history),
-              label: 'Historial',
+              label: 'Actividad',
             ),
             NavigationDestination(
               icon: Icon(Icons.person_outline),
