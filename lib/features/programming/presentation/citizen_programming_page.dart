@@ -88,14 +88,20 @@ Future<void> _openStatusFilter(
 }
 
 class CitizenProgrammingPage extends StatelessWidget {
-  const CitizenProgrammingPage({super.key, required this.createController});
+  const CitizenProgrammingPage({
+    super.key,
+    required this.createController,
+    this.showUpcomingInitially = false,
+  });
 
   final ProgrammingController Function() createController;
+  final bool showUpcomingInitially;
 
   @override
   Widget build(BuildContext context) {
     return ProgrammingView(
       createController: createController,
+      upcoming: showUpcomingInitially,
       builder: (context, controller) {
         final result = controller.result;
         final month = controller.month;
