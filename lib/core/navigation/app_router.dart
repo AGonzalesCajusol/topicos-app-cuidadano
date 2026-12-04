@@ -99,6 +99,27 @@ abstract final class AppRouter {
             ],
           ),
 
+    AppRoutes.history: (context) => createHistoryController != null
+        ? Scaffold(
+            appBar: AppBar(
+              title: const Text('Recorridos realizados'),
+            ),
+            body: CitizenHistoryPage(
+              createController: createHistoryController,
+              showTitle: false,
+            ),
+          )
+        : HistoryListPage(
+            actions: [
+              _action(
+                context,
+                label: 'Ver detalle del recorrido',
+                route: AppRoutes.historyDetail,
+                icon: Icons.receipt_long_outlined,
+              ),
+            ],
+          ),
+
     AppRoutes.programmingDetail: (context) {
       if (createProgrammingDetailController == null) {
         return ProgrammingDetailPage(
@@ -318,9 +339,10 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
               ],
             ),
 
-      widget.createHistoryController != null
-          ? CitizenHistoryTab(
-              createController: widget.createHistoryController!,
+      widget.createProgrammingController != null
+          ? CitizenProgrammingPage(
+              createController: widget.createProgrammingController!,
+              showUpcomingInitially: true,
               active: _selectedIndex == 1,
             )
           : HistoryListPage(
@@ -358,9 +380,9 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
               label: 'Inicio',
             ),
             NavigationDestination(
-              icon: Icon(Icons.history_outlined),
-              selectedIcon: Icon(Icons.history),
-              label: 'Historial',
+              icon: Icon(Icons.calendar_month_outlined),
+              selectedIcon: Icon(Icons.calendar_month_rounded),
+              label: 'Servicios',
             ),
             NavigationDestination(
               icon: Icon(Icons.person_outline),
