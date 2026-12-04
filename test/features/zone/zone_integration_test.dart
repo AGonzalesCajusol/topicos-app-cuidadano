@@ -480,6 +480,21 @@ void main() {
 
     expect(find.text('JLO - Sector 02'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Cambiar zona manualmente'));
+    await tester.tap(find.text('Cambiar zona manualmente'));
+    await tester.pumpAndSettle();
+
+    final searchField = find.byType(TextField);
+    expect(searchField, findsOneWidget);
+    await tester.enterText(searchField, 'Sector 01');
+    await tester.pumpAndSettle();
+
+    expect(find.text('JLO - Sector 01'), findsOneWidget);
+    expect(find.text('JLO - Sector 02'), findsNothing);
+
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
