@@ -5,7 +5,7 @@ import 'package:latlong2/latlong.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../tracking/data/models/tracking_models.dart';
 
-class HistoryMap extends StatelessWidget {
+class HistoryMap extends StatefulWidget {
   const HistoryMap({
     super.key,
     required this.perimeter,
@@ -18,12 +18,53 @@ class HistoryMap extends StatelessWidget {
   final bool showTiles;
 
   @override
+  State<HistoryMap> createState() => _HistoryMapState();
+}
+
+class _HistoryMapState extends State<HistoryMap> {
+  final MapController _mapController = MapController();
+
+  List<LatLng> get _routePositions =>
+      widget.route.map((point) => point.position).toList(growable: false);
+
+  // Cuando existen coordenadas GPS, el encuadre debe seguirlas y no alejarse
+  // para mostrar todo el polígono de la zona.
+  List<LatLng> get _focusPoints {
+    final route = _routePositions;
+    if (route.isNotEmpty) return route;
+    return widget.perimeter;
+  }
+
+  void _zoom(double change) {
+    final camera = _mapController.camera;
+    final zoom = (camera.zoom + change).clamp(3.0, 19.0).toDouble();
+    _mapController.move(camera.center, zoom);
+  }
+
+  void _centerOnRoute() {
+    final points = _focusPoints;
+    if (points.isEmpty) return;
+
+    if (points.length > 1) {
+      _mapController.fitCamera(
+        CameraFit.bounds(
+          bounds: LatLngBounds.fromPoints(points),
+          padding: const EdgeInsets.all(56),
+          maxZoom: 17,
+        ),
+      );
+    } else {
+      _mapController.move(points.first, 16);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final positions = route.map((point) => point.position).toList();
+    final positions = _routePositions;
+    final focusPoints = _focusPoints;
+    final allPoints = [...widget.perimeter, ...positions];
 
-    final points = [...perimeter, ...positions];
-
-    if (points.isEmpty) {
+    if (allPoints.isEmpty) {
       return const SizedBox(
         height: 220,
         child: Center(child: Text('No hay información geográfica disponible.')),
@@ -33,39 +74,40 @@ class HistoryMap extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: SizedBox(
-        height: 320,
+        height: 370,
         child: Stack(
           children: [
             FlutterMap(
+              mapController: _mapController,
               options: MapOptions(
-                initialCenter: points.first,
+                initialCenter: focusPoints.first,
                 initialZoom: 16,
                 minZoom: 3,
                 maxZoom: 19,
-                initialCameraFit: points.length > 1
+                initialCameraFit: focusPoints.length > 1
                     ? CameraFit.bounds(
-                        bounds: LatLngBounds.fromPoints(points),
-                        padding: const EdgeInsets.all(30),
+                        bounds: LatLngBounds.fromPoints(focusPoints),
+                        padding: const EdgeInsets.all(56),
                         maxZoom: 17,
                       )
                     : null,
               ),
               children: [
-                if (showTiles)
+                if (widget.showTiles)
                   TileLayer(
                     urlTemplate:
                         'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                     userAgentPackageName: 'com.topicos.ciudadano',
                   ),
 
-                if (perimeter.length >= 4)
+                if (widget.perimeter.length >= 4)
                   PolygonLayer(
                     polygons: [
                       Polygon(
-                        points: perimeter,
-                        color: const Color(0x25166534),
-                        borderColor: AppColors.primary,
-                        borderStrokeWidth: 2,
+                        points: widget.perimeter,
+                        color: const Color(0x12166534),
+                        borderColor: AppColors.primary.withValues(alpha: 0.45),
+                        borderStrokeWidth: 1.2,
                       ),
                     ],
                   ),
@@ -76,7 +118,7 @@ class HistoryMap extends StatelessWidget {
                       Polyline(
                         points: positions,
                         color: AppColors.primary,
-                        strokeWidth: 4,
+                        strokeWidth: 6,
                       ),
                     ],
                   ),
@@ -86,24 +128,23 @@ class HistoryMap extends StatelessWidget {
                     markers: [
                       Marker(
                         point: positions.first,
-                        width: 36,
-                        height: 36,
+                        width: 38,
+                        height: 38,
                         child: _marker(
-                          Icons.radio_button_checked,
-                          AppColors.primary,
-                          'Primer punto GPS',
+                          Icons.play_arrow_rounded,
+                          const Color(0xFF15803D),
+                          'Inicio del recorrido',
                         ),
                       ),
-
                       if (positions.length > 1)
                         Marker(
                           point: positions.last,
-                          width: 36,
-                          height: 36,
+                          width: 42,
+                          height: 42,
                           child: _marker(
-                            Icons.flag,
+                            Icons.flag_rounded,
                             AppColors.textPrimary,
-                            'Último punto GPS mostrado',
+                            'Último punto GPS',
                           ),
                         ),
                     ],
@@ -111,7 +152,17 @@ class HistoryMap extends StatelessWidget {
               ],
             ),
 
-            if (showTiles)
+            Positioned(
+              top: 12,
+              right: 12,
+              child: _HistoryMapControls(
+                onZoomIn: () => _zoom(1),
+                onZoomOut: () => _zoom(-1),
+                onCenter: _centerOnRoute,
+              ),
+            ),
+
+            if (widget.showTiles)
               Positioned(
                 right: 0,
                 bottom: 0,
@@ -141,8 +192,64 @@ class HistoryMap extends StatelessWidget {
           color: color,
           shape: BoxShape.circle,
           border: Border.all(color: Colors.white, width: 3),
+          boxShadow: const [
+            BoxShadow(color: Colors.black26, blurRadius: 6),
+          ],
         ),
-        child: Icon(icon, color: Colors.white, size: 19),
+        child: Icon(icon, color: Colors.white, size: 21),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
+  }
+}
+
+class _HistoryMapControls extends StatelessWidget {
+  const _HistoryMapControls({
+    required this.onZoomIn,
+    required this.onZoomOut,
+    required this.onCenter,
+  });
+
+  final VoidCallback onZoomIn;
+  final VoidCallback onZoomOut;
+  final VoidCallback onCenter;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      elevation: 3,
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: 'Acercar',
+            visualDensity: VisualDensity.compact,
+            onPressed: onZoomIn,
+            icon: const Icon(Icons.add_rounded),
+          ),
+          const Divider(height: 1),
+          IconButton(
+            tooltip: 'Alejar',
+            visualDensity: VisualDensity.compact,
+            onPressed: onZoomOut,
+            icon: const Icon(Icons.remove_rounded),
+          ),
+          const Divider(height: 1),
+          IconButton(
+            tooltip: 'Centrar recorrido',
+            visualDensity: VisualDensity.compact,
+            onPressed: onCenter,
+            icon: const Icon(Icons.center_focus_strong_rounded),
+          ),
+        ],
       ),
     );
   }
