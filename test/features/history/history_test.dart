@@ -347,6 +347,7 @@ void main() {
     expect(find.text('Todo'), findsOneWidget);
     expect(find.text('Este mes'), findsOneWidget);
     expect(find.text('Últimos 30 días'), findsOneWidget);
+    expect(find.text('Elegir un mes'), findsOneWidget);
     expect(find.text('Elegir un día'), findsOneWidget);
     expect(find.text('Elegir un rango de fechas'), findsOneWidget);
 
