@@ -105,6 +105,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> tapActivityTab(WidgetTester tester) async {
+    final tab = find.descendant(
+      of: find.byType(NavigationBar),
+      matching: find.text('Actividad'),
+    );
+
+    await tester.tap(tab);
+    await tester.pumpAndSettle();
+  }
+
+
   testWidgets('home opens detail with selected programming id', (tester) async {
     await openApp(tester);
 
@@ -142,7 +153,7 @@ void main() {
   ) async {
     await openApp(tester);
 
-    await tapText(tester, 'Actividad');
+    await tapActivityTab(tester);
     await tapText(tester, 'Programaciones');
 
     final next = find.byTooltip('Mes siguiente');
@@ -175,7 +186,7 @@ void main() {
     tester,
   ) async {
     await openApp(tester);
-    await tapText(tester, 'Actividad');
+    await tapActivityTab(tester);
     await tapText(tester, 'Programaciones');
     await tapText(tester, 'Mañana');
 
