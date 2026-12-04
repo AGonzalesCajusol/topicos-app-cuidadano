@@ -86,7 +86,7 @@ abstract final class AppRouter {
         ? CitizenProgrammingPage(
             createController: createProgrammingController,
             showUpcomingInitially:
-                ModalRoute.of(context)?.settings.arguments == 'upcoming',
+                ModalRoute.of(context)?.settings.arguments != 'calendar',
           )
         : ProgrammingListPage(
             actions: [
