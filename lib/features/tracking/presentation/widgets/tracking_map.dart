@@ -167,6 +167,27 @@ class _TrackingMapState extends State<TrackingMap> {
 
                 MarkerLayer(
                   markers: [
+                    if (tracking.routePositions.length > 1)
+                      Marker(
+                        point: tracking.routePositions.first,
+                        width: 32,
+                        height: 32,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF15803D),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 3),
+                            boxShadow: const [
+                              BoxShadow(color: Colors.black26, blurRadius: 6),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.flag_rounded,
+                            color: Colors.white,
+                            size: 17,
+                          ),
+                        ),
+                      ),
                     if (citizen != null)
                       Marker(
                         point: citizen,
