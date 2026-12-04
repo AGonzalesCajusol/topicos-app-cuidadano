@@ -105,7 +105,7 @@ abstract final class AppRouter {
               title: const Text('Recorridos realizados'),
             ),
             body: CitizenHistoryPage(
-              createController: createHistoryController,
+              createController: createHistoryController!,
               showTitle: false,
             ),
           )
@@ -345,13 +345,13 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
               showUpcomingInitially: true,
               active: _selectedIndex == 1,
             )
-          : HistoryListPage(
+          : ProgrammingListPage(
               actions: [
                 AppRouter._action(
                   context,
-                  label: 'Ver detalle del recorrido',
-                  route: AppRoutes.historyDetail,
-                  icon: Icons.receipt_long_outlined,
+                  label: 'Ver detalle de programación',
+                  route: AppRoutes.programmingDetail,
+                  icon: Icons.event_note,
                 ),
               ],
             ),
