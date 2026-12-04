@@ -121,6 +121,7 @@ abstract final class AppRouter {
       return CitizenProgrammingDetailPage(
         programmingId: argument,
         createController: createProgrammingDetailController,
+        createHistoryController: createHistoryController,
         showTiles: showMapTiles,
       );
     },
